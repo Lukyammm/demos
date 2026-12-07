@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa da Gestante - Etiquetas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --ink: #2a1d24;
+  --paper: #f9f4f6;
+  --card: #ffffff;
+  --line: #ecdfe4;
+  --mut: #7a6670;
+  --pri: #c2255c;
+  --pri-d: #99194a;
+  --pri-s: #fbe6ee;
+  --r: 12px;
+  --sh: 0 1px 2px rgba(29,42,36,.06), 0 4px 14px rgba(29,42,36,.05);
+  --sh-lift: 0 6px 16px rgba(29,42,36,.10), 0 2px 5px rgba(29,42,36,.06);
+  --body: 'Inter', system-ui, sans-serif;
+}
+
+body.theme-onco {
+  --ink: #1d2a24;
+  --paper: #f4f6f3;
+  --line: #e0e6e0;
+  --mut: #68766e;
+  --pri: #0e7a5f;
+  --pri-d: #0a5a46;
+  --pri-s: #e3f0ea;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--body); background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.5; min-height: 100vh; transition: background-color .3s, color .3s; }
+
+/* Topbar */
+.topbar { position: sticky; top: 0; z-index: 40; background: rgba(244, 246, 243, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.topbar .in { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; flex-wrap: wrap; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.brand .dot { width: 34px; height: 34px; background: var(--pri-s); color: var(--pri); border-radius: 50%; display: grid; place-items: center; }
+.brand b { font-weight: 600; font-size: 17px; }
+.brand small { display: block; color: var(--mut); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; }
+
+.top-actions { display: flex; align-items: center; gap: 12px; }
+.date-selector { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-family: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; outline: none; }
+.date-selector:focus { border-color: var(--pri); }
+
+/* Seletor de Perfil */
+.profile-switch { display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.profile-btn { border: none; background: transparent; padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 700; color: var(--mut); cursor: pointer; transition: .2s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.profile-btn:hover { color: var(--ink); }
+.profile-btn.active { background: var(--pri); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+
+.lockbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--mut); cursor: pointer; display: grid; place-items: center; transition: .2s; }
+.lockbtn:hover { color: var(--pri); border-color: var(--pri); background: var(--pri-s); }
+
+.btn-loading { display: inline-flex; align-items: center; gap: 6px; }
+.spinner { animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.btn-icon { margin-right: 6px; }
+
+.btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; border: 1px solid var(--line); background: #fff; cursor: pointer; transition: .2s cubic-bezier(0.4, 0, 0.2, 1); display: inline-flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.btn::before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(0,0,0,0.1); transform: translate(-50%, -50%); transition: width .4s, height .4s; }
+.btn:active::before { width: 300px; height: 300px; }
+.btn:hover { background: var(--paper); transform: translateY(-1px); }
+.btn.primary { background: var(--pri); color: #fff; border-color: var(--pri); }
+.btn.primary:hover { background: var(--pri-d); box-shadow: 0 4px 12px rgba(14,122,95,0.3); transform: translateY(-2px); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn.btn-danger { color: #b3402e; border-color: #e9c4bd; }
+.btn.btn-danger:hover { background: #fbe9e6; border-color: #b3402e; }
+
+/* Layout & Table */
+main { max-width: 1400px; margin: 0 auto; padding: 22px 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); overflow: hidden; }
+.card-header { padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--card); display: flex; justify-content: space-between; align-items: center; }
+.card-header h2 { font-size: 18px; font-weight: 600; }
+
+.tbl-wrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; text-align: left; }
+.tbl th { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.tbl th:first-child { position: sticky; left: 0; z-index: 3; }
+.tbl td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; background: var(--card); transition: background-color .2s ease-out; }
+.tbl tbody tr:nth-child(even) td { background: var(--zebra); }
+.tbl tbody tr:hover td { background: var(--pri-s); }
+.tbl tbody tr:last-child td { border-bottom: none; }
+/* Coluna do paciente fixa ao rolar horizontalmente (desktop) */
+.tbl td.td-info { position: sticky; left: 0; z-index: 2; box-shadow: 2px 0 0 var(--line); min-width: 180px; }
+
+:root { --zebra: #fbf7f9; }
+body.theme-onco { --zebra: #f7faf7; }
+
+:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; border-radius: 4px; }
+
+.pront-chip { display: inline-block; font-size: 11px; font-weight: 700; color: var(--mut); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; margin-bottom: 3px; letter-spacing: .03em; }
+.paciente-nome { font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.paciente-diag { font-size: 12px; color: var(--mut); }
+
+.row-actions { display: flex; gap: 6px; margin-top: 8px; }
+.row-actions button { width: 32px; height: 32px; border: 1px solid var(--line); background: #fff; border-radius: 8px; color: var(--mut); cursor: pointer; display: grid; place-items: center; transition: .15s; padding: 0; }
+.row-actions button:hover { color: var(--pri); border-color: var(--pri); background: var(--pri-s); }
+.row-actions svg { width: 15px; height: 15px; }
+
+.dieta-badge { display: inline-block; background: var(--pri-s); color: var(--pri-d); padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.dieta-badge.dieta-dm { background: #e3edfb; color: #1d4f99; }
+.dieta-badge.dieta-has { background: #ece3fb; color: #5b2d99; }
+
+.obs-alert { display: inline-flex; align-items: flex-start; gap: 6px; background: #fff4d6; border: 1px solid #efd894; color: #6b4e00; font-weight: 600; font-size: 12px; border-radius: 8px; padding: 6px 10px; line-height: 1.4; }
+
+/* Botão flutuante "Novo" (só no mobile) */
+.fab-novo { display: none; position: fixed; right: 16px; bottom: 20px; width: 58px; height: 58px; border-radius: 50%; background: var(--pri); color: #fff; border: none; box-shadow: 0 6px 16px rgba(0,0,0,.28); z-index: 50; cursor: pointer; place-items: center; }
+.fab-novo:active { transform: scale(0.94); }
+
+/* Botão de recolher/expandir refeições (só no mobile) */
+.td-toggle { display: none; }
+
+.meal-btn { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--pri); color: #334155; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: .2s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; margin-bottom: 4px; min-height: 38px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+.meal-btn .meal-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meal-btn:hover { border-color: var(--pri); color: var(--pri-d); background: var(--pri-s); box-shadow: 0 3px 6px rgba(0,0,0,0.06); }
+.meal-btn:active { transform: scale(0.97); box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.meal-btn svg { width: 14px; height: 14px; opacity: 0.45; transition: opacity .2s, color .2s; flex-shrink: 0; }
+.meal-btn:hover svg { opacity: 1; color: var(--pri); }
+.meal-btn:last-child { margin-bottom: 0; }
+
+/* Modal */
+.overlay { position: fixed; inset: 0; background: rgba(29, 42, 36, 0); z-index: 60; display: none; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; transition: background-color .3s ease-out; backdrop-filter: blur(0px); }
+.overlay.open { display: flex; background: rgba(29, 42, 36, 0.45); backdrop-filter: blur(4px); }
+.modal { background: #fff; border-radius: 16px; width: 100%; max-width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); overflow: hidden; animation: modalUp .3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; margin: auto; }
+@keyframes modalUp { from { transform: translateY(30px) scale(0.95); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal-header h3 { font-size: 16px; font-weight: 600; }
+.xbtn { background: none; border: none; font-size: 20px; color: var(--mut); cursor: pointer; }
+.modal-body { padding: 24px 20px; max-height: 70vh; overflow-y: auto; }
+.modal-footer { padding: 16px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; }
+
+/* Forms */
+.field { margin-bottom: 15px; }
+.field label { display: block; font-weight: 600; font-size: 13.5px; margin-bottom: 6px; }
+.field input, .field select, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-family: inherit; font-size: 14px; outline: none; transition: .15s; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--pri); box-shadow: 0 0 0 3px rgba(14,122,95,.12); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+
+/* Chips (seleção múltipla de itens de dieta) — agrupados em acordeão por refeição */
+.meal-group { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; overflow: hidden; background: #fff; }
+.meal-group-header { display: flex; align-items: center; gap: 8px; padding: 11px 14px; cursor: pointer; user-select: none; background: var(--paper); transition: background-color .15s; }
+.meal-group-header:hover { background: var(--pri-s); }
+.meal-group-header .mg-label { font-weight: 600; font-size: 13.5px; flex: 1; }
+.meal-group-header .mg-count { background: var(--pri); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; min-width: 18px; text-align: center; }
+.meal-group-header .mg-chevron { color: var(--mut); transition: transform .2s ease; flex-shrink: 0; }
+.meal-group.open .mg-chevron { transform: rotate(180deg); }
+.meal-group-summary { padding: 0 14px 10px; font-size: 12px; color: var(--mut); line-height: 1.5; }
+.meal-group-body { padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+.chip-search { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-family: inherit; font-size: 12.5px; outline: none; margin-bottom: 10px; transition: .15s; }
+.chip-search:focus { border-color: var(--pri); box-shadow: 0 0 0 3px rgba(14,122,95,.12); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; max-height: 180px; overflow-y: auto; padding-right: 2px; }
+.chips::-webkit-scrollbar { width: 6px; }
+.chips::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.chip { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 6px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: .15s cubic-bezier(0.4, 0, 0.2, 1); }
+.chip:hover { border-color: var(--pri); color: var(--pri-d); }
+.chip.on { background: var(--pri); border-color: var(--pri); color: #fff; transform: scale(1.03); }
+.chip-empty { font-size: 12px; color: var(--mut); font-style: italic; padding: 4px 0; }
+.chip-noresult { font-size: 12px; color: var(--mut); font-style: italic; padding: 4px 0; }
+.chip-custom { background: var(--pri); border-color: var(--pri); color: #fff; }
+.chip-texto-row { display: flex; gap: 6px; margin-top: 4px; }
+.chip-texto-extra { margin-bottom: 0; flex: 1; }
+.chip-texto-add { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; width: 34px; font-size: 16px; font-weight: 700; cursor: pointer; transition: .15s; }
+.chip-texto-add:hover { border-color: var(--pri); color: var(--pri-d); }
+
+/* Painel de Administração */
+.admin-panel-desc { font-size: 13px; color: var(--mut); margin-bottom: 18px; line-height: 1.5; }
+.admin-add { display: flex; gap: 8px; margin-bottom: 18px; }
+.admin-add input { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-family: inherit; font-size: 14px; outline: none; transition: .15s; }
+.admin-add input:focus { border-color: var(--pri); box-shadow: 0 0 0 3px rgba(14,122,95,.12); }
+.admin-add input::placeholder { color: var(--mut); opacity: 0.7; }
+.admin-add button { white-space: nowrap; }
+.admin-count { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); margin-bottom: 10px; }
+.admin-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-tag { display: inline-flex; align-items: center; gap: 7px; background: var(--pri-s); color: var(--pri-d); padding: 7px 10px 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+.admin-tag button { border: none; background: rgba(0,0,0,.08); color: inherit; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; font-size: 12px; line-height: 1; flex-shrink: 0; transition: .15s; }
+.admin-tag button:hover { background: rgba(0,0,0,.2); }
+.admin-empty { text-align: center; padding: 32px 16px; border: 1.5px dashed var(--line); border-radius: 12px; color: var(--mut); }
+.admin-empty svg { margin-bottom: 8px; opacity: .6; }
+.admin-empty p { font-size: 13px; }
+
+/* Label Preview (Screen) */
+.label-preview-wrapper { background: var(--paper); padding: 20px; display: flex; justify-content: center; }
+.label-preview { width: 104mm; height: 56mm; background: #fff; border: 1px solid #ccc; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 3mm 3mm 3mm 5.5mm; box-sizing: border-box; position: relative; overflow: hidden; display: flex; flex-direction: column; font-family: Arial, sans-serif; color: #000; }
+.label-preview::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2.5mm; background: var(--pri); }
+.label-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4pt; color: #000; padding-bottom: 1.3mm; border-bottom: 0.4mm solid #999; margin-bottom: 1.6mm; }
+.label-paciente { font-size: 10.5pt; font-weight: 800; line-height: 1.2; margin-bottom: 0.6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label-diag { font-size: 7.8pt; color: #000; font-weight: 600; margin-bottom: 1.8mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label-diag:empty { display: none; }
+.label-refeicao-row { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.8mm; flex-wrap: wrap; }
+.label-refeicao { display: inline-block; background: var(--pri); color: #fff; font-size: 9pt; font-weight: 800; padding: 1mm 2.2mm; border-radius: 1mm; text-transform: uppercase; letter-spacing: 0.3pt; }
+.label-dieta-tag { font-size: 7.3pt; font-weight: 700; color: var(--pri-d); border: 0.4mm solid var(--pri); border-radius: 1mm; padding: 0.5mm 1.5mm; text-transform: uppercase; }
+.label-item { flex: 1; display: flex; align-items: center; font-size: 13pt; font-weight: 800; line-height: 1.2; overflow: hidden; }
+.label-obs { font-size: 8pt; font-weight: 800; color: #000; margin-top: auto; border: 0.5mm solid #000; border-radius: 1mm; padding: 1mm 1.6mm; line-height: 1.2; }
+.label-obs:empty { display: none; }
+
+/* Toasts */
+#toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 99; display: grid; gap: 8px; pointer-events: none; }
+.toast { background: var(--ink); color: #fff; border-radius: 8px; padding: 12px 20px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.25); animation: slideUp .3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; gap: 10px; }
+@keyframes slideUp { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.toast.success { background: var(--pri); }
+.toast.error { background: #b3402e; }
+.toast svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* Painel Admin: abas */
+.admin-tabs { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--paper); overflow-x: auto; }
+.admin-tab { border: none; background: transparent; padding: 11px 14px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--mut); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: .15s; }
+.admin-tab:hover { color: var(--ink); }
+.admin-tab.active { color: var(--pri); border-bottom-color: var(--pri); }
+
+/* Painel Admin: tabela de dias */
+.admin-dias-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-dias-tbl th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.admin-dias-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.admin-dias-tbl tr:last-child td { border-bottom: none; }
+.admin-dias-tbl .mini-btn { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: .15s; }
+.admin-dias-tbl .mini-btn:hover { border-color: var(--pri); color: var(--pri-d); }
+.admin-dias-tbl .mini-btn.danger { color: #b3402e; }
+.admin-dias-tbl .mini-btn.danger:hover { background: #fbe9e6; border-color: #b3402e; color: #b3402e; }
+.perfil-pill { display: inline-block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 10px; }
+.perfil-pill.gestante { background: #fbe6ee; color: #99194a; }
+.perfil-pill.onco { background: #e3f0ea; color: #0a5a46; }
+
+/* Painel Admin: histórico (logs) */
+.log-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+.log-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; }
+.log-item .log-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+.log-item .log-acao { font-weight: 700; }
+.log-item .log-quando { color: var(--mut); white-space: nowrap; }
+.log-item .log-det { color: var(--mut); word-break: break-word; }
+
+/* Busca de pacientes do dia */
+.busca-paciente { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 13px; outline: none; min-width: 180px; transition: .15s; }
+.busca-paciente:focus { border-color: var(--pri); box-shadow: 0 0 0 3px rgba(14,122,95,.12); }
+.contador-pacientes { font-size: 12px; color: var(--mut); font-weight: 600; white-space: nowrap; }
+
+.banner-heranca { padding: 10px 20px; background: #fff8e6; border-bottom: 1px solid #f0e2b6; color: #7a5c00; font-size: 12.5px; line-height: 1.5; }
+
+.loader { text-align: center; padding: 40px; color: var(--mut); font-weight: 500; }
+.loader::after { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--mut); margin-left: 4px; animation: dots 1.4s infinite; }
+@keyframes dots { 0%, 20%, 50%, 80%, 100% { opacity: 1; } 40% { opacity: 0.2; } 60% { opacity: 0.5; } }
+.edit-btn { background: none; border: none; color: var(--pri); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline; margin-top: 6px; }
+
+/* Print Styles */
+@media print {
+  @page { size: 104mm 56mm; margin: 0; padding: 0; }
+  
+  /* Padrão (Etiquetas) */
+  body:not(.print-map-mode) * { visibility: hidden; }
+  body:not(.print-map-mode) .label-preview, body:not(.print-map-mode) .label-preview * { visibility: visible; }
+  body:not(.print-map-mode) .label-preview { position: absolute; left: 0; top: 0; border: none; box-shadow: none; margin: 0; background: #fff; }
+}
+.mapa-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.mapa-table th, .mapa-table td { border: 1px solid #000; padding: 4px; text-align: left; vertical-align: top; }
+.mapa-table th { background: #f0c2d1; font-weight: bold; text-transform: uppercase; font-size: 11px; }
+.mapa-table-onco th { background: #c2e0d6; }
+.mapa-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border: 2px solid #000; padding: 8px; font-weight: bold; font-size: 16px; text-transform: uppercase; }
+.mapa-header-title { text-align: center; flex: 1; }
+
+/* Responsividade Mobile-First (Inteligente) */
+@media (max-width: 768px) {
+  .topbar .in { padding: 10px 12px; gap: 8px; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+  .brand-texts { display: none; }
+  .brand { margin-right: 4px; }
+  
+  .profile-switch { flex-shrink: 0; }
+  .profile-btn { padding: 9px 12px; }
+  .profile-btn .btn-text { display: none; }
+  
+  .top-actions { width: auto; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; flex-shrink: 0; }
+  .top-actions > button, .top-actions > span { flex: 0 0 auto; min-width: 0; }
+  .icon-btn { padding: 10px 12px; }
+  .icon-btn .btn-text { display: none; }
+  .btn-icon { margin-right: 0 !important; }
+  
+  .date-selector { padding: 8px 10px; max-width: 130px; font-size: 13px; }
+  
+  .grid2 { grid-template-columns: 1fr; gap: 15px; }
+
+  /* Tabela para Cartões (Cards) */
+  .tbl-wrap { border: none; background: transparent; padding: 0 10px 20px; }
+  .card { background: transparent; box-shadow: none; border: none; }
+  .card-header { border-radius: var(--r); margin-bottom: 15px; box-shadow: var(--sh); flex-direction: column; align-items: stretch; background: var(--card); }
+  .card-header > div { width: 100%; }
+  .busca-paciente { flex: 1; min-width: 0; }
+
+  /* No mobile o "Novo" vira botão flutuante (FAB) */
+  .btn-novo-top { display: none !important; }
+  .fab-novo { display: grid; }
+
+  /* Coluna fixa não se aplica em cards */
+  .tbl td.td-info { position: static; box-shadow: none; min-width: 0; }
+  .tbl td, .tbl tbody tr:nth-child(even) td, .tbl tbody tr:hover td { background: transparent; }
+  .row-actions button { width: 44px; height: 44px; }
+  .meal-btn { min-height: 44px; }
+
+  table.tbl { border: none; }
+  .tbl thead { display: none; }
+  .tbl tbody { display: flex; flex-direction: column; gap: 16px; }
+  
+  .tbl tr { 
+    display: flex; 
+    flex-wrap: wrap; 
+    background: var(--card); 
+    border: 1px solid var(--line); 
+    border-radius: var(--r); 
+    box-shadow: var(--sh);
+    padding: 12px;
+    align-items: flex-start;
+  }
+  .tbl tr:hover { background: var(--card); }
+  
+  .tbl td { 
+    display: block; 
+    width: 100%; 
+    padding: 6px 0;
+    border-bottom: none;
+  }
+  
+  /* Informações Principais (Topo do Card) */
+  .tbl td.td-info { padding-bottom: 2px; }
+  .tbl td.td-dieta { padding-top: 0; padding-bottom: 12px; border-bottom: 1px dashed var(--line); margin-bottom: 8px; }
+  
+  /* Refeições em Grid no Mobile — recolhidas por padrão, expandem pelo botão */
+  .tbl td.td-refeicao {
+    width: 50%;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .tbl tr.open-meals td.td-refeicao { display: flex; }
+  .td-toggle { display: block; width: 100%; padding: 6px 0 0; }
+  .td-toggle button { width: 100%; border: 1.5px dashed var(--line); background: var(--paper); border-radius: 8px; padding: 11px; font-family: inherit; font-weight: 700; font-size: 12.5px; color: var(--mut); cursor: pointer; transition: .15s; }
+  .td-toggle button:active { background: var(--pri-s); }
+  .tbl td.td-refeicao::before { 
+    content: attr(data-label); 
+    font-size: 11px; 
+    font-weight: 700; 
+    color: var(--mut); 
+    text-transform: uppercase; 
+  }
+  
+  .tbl td.td-obs { 
+    width: 100%; 
+    border-top: 1px dashed var(--line);
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  .tbl td.td-obs::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+  }
+  .tbl td.td-obs.obs-vazia { display: none; }
+
+  /* Modais ocupando a tela quase toda */
+  .modal { max-width: 95%; margin: 10px auto; border-radius: 12px; }
+  .modal-body { max-height: 75vh; }
+}
+</style>
+
+<script>
+(function() {
+  const fmtBR = (daysOffset) => {
+    const d = new Date(Date.now() + daysOffset * 86400000);
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+  };
+  const ontem = fmtBR(-1);
+  const hoje = fmtBR(0);
+  const amanha = fmtBR(1);
+
+  const DB = {
+    adminPass: 'demo123',
+    catalogo: [
+      'CAFÉ PURO', 'CAFÉ COMPLETO', 'CAFÉ COMPLETO DM', 'CHÁ', 'LEITE PURO', 'LEITE DESNATADO',
+      'BISCOITO', 'BISCOITO SALGADO', 'BISCOITO INTEGRAL', 'CUSCUZ', 'TAPIOCA', 'OVO', 'QUEIJO',
+      'IOGURTE', 'IOGURTE NATURAL', 'MINGAU', 'MINGAU DM', 'PÃO FRANCÊS', 'PÃO INTEGRAL',
+      'SUCO', 'SUCO DM', 'VITAMINA', 'LARANJA', 'MAÇÃ', 'BANANA', 'MAMÃO', 'MELÃO',
+      'SALADA COZIDA', 'FEIJÃO', 'FRANGO ASSADO', 'FRANGO COZIDO', 'MACARRÃO',
+      'PEIXE ASSADO', 'SOPA INTEIRA', 'SOPA PASSADA', 'GERAL', 'GERAL HAS DM', 'BRANDA'
+    ],
+    sheets: {
+      ['GESTANTE|' + ontem]: [
+        { rowNumber: 2, prontuario_nome: '40182 - Maria Clara Ferreira', diagnostico: 'Diabetes Gestacional', dieta: 'GERAL DM', desjejum: 'CAFÉ COMPLETO DM, CUSCUZ, OVO', colacao: 'MAÇÃ', almoco: 'GERAL HAS DM, FRANGO ASSADO, SALADA COZIDA', lanche: 'IOGURTE NATURAL, BISCOITO INTEGRAL', jantar: 'SOPA INTEIRA FRANGO', ceia: 'LEITE DESNATADO', observacao: 'Sem açúcar refinado' },
+        { rowNumber: 3, prontuario_nome: '40215 - Juliana Almeida Costa', diagnostico: 'Pré-eclâmpsia leve', dieta: 'HIPOSSÓDICA', desjejum: 'CHÁ, TAPIOCA, QUEIJO', colacao: 'BANANA', almoco: 'PEIXE COZIDO, SALADA COZIDA, FEIJÃO', lanche: 'SUCO, PÃO INTEGRAL', jantar: 'SOPA INTEIRA', ceia: 'CHÁ, BISCOITO SALGADO', observacao: 'Restrição de sódio' },
+        { rowNumber: 4, prontuario_nome: '40249 - Beatriz Nogueira Lima', diagnostico: 'Puerpério imediato', dieta: 'GERAL', desjejum: 'CAFÉ COMPLETO, PÃO FRANCÊS, OVO', colacao: 'MAMÃO', almoco: 'GERAL, FRANGO COZIDO, FEIJÃO', lanche: 'VITAMINA, BISCOITO DOCE', jantar: 'GERAL, MACARRÃO', ceia: 'LEITE PURO', observacao: 'Boa aceitação alimentar' },
+        { rowNumber: 5, prontuario_nome: '40301 - Camila Mendes Rocha', diagnostico: 'Hiperêmese gravídica', dieta: 'BRANDA', desjejum: 'CHÁ, BISCOITO SALGADO', colacao: 'MAÇÃ', almoco: 'BRANDA, FRANGO COZIDO', lanche: 'SUCO, TORRADA', jantar: 'SOPA PASSADA FRANGO', ceia: 'CHÁ', observacao: 'Fracionar em pequenas porções' },
+        { rowNumber: 6, prontuario_nome: '40344 - Larissa Gomes Duarte', diagnostico: 'Acompanhante RN UTI', dieta: 'GERAL', desjejum: 'CAFÉ COMPLETO, CUSCUZ, QUEIJO', colacao: 'MELÃO', almoco: 'GERAL, PEIXE ASSADO, FEIJÃO', lanche: 'IOGURTE COM FRUTAS', jantar: 'SOPA INTEIRA CARNE', ceia: 'MINGAU DE AVEIA', observacao: '' }
+      ],
+      ['GESTANTE|' + hoje]: [
+        { rowNumber: 2, prontuario_nome: '40182 - Maria Clara Ferreira', diagnostico: 'Diabetes Gestacional', dieta: 'GERAL DM', desjejum: 'CAFÉ COMPLETO DM, CUSCUZ, OVO', colacao: 'MAÇÃ', almoco: 'GERAL HAS DM, FRANGO ASSADO, SALADA COZIDA', lanche: 'IOGURTE NATURAL, BISCOITO INTEGRAL', jantar: 'SOPA INTEIRA FRANGO', ceia: 'LEITE DESNATADO', observacao: 'Sem açúcar refinado' },
+        { rowNumber: 3, prontuario_nome: '40215 - Juliana Almeida Costa', diagnostico: 'Pré-eclâmpsia leve', dieta: 'HIPOSSÓDICA', desjejum: 'CHÁ, TAPIOCA, QUEIJO', colacao: 'BANANA', almoco: 'PEIXE COZIDO, SALADA COZIDA, FEIJÃO', lanche: 'SUCO, PÃO INTEGRAL', jantar: 'SOPA INTEIRA', ceia: 'CHÁ, BISCOITO SALGADO', observacao: 'Restrição de sódio' },
+        { rowNumber: 4, prontuario_nome: '40249 - Beatriz Nogueira Lima', diagnostico: 'Puerpério imediato', dieta: 'GERAL', desjejum: 'CAFÉ COMPLETO, PÃO FRANCÊS, OVO', colacao: 'MAMÃO', almoco: 'GERAL, FRANGO COZIDO, FEIJÃO', lanche: 'VITAMINA, BISCOITO DOCE', jantar: 'GERAL, MACARRÃO', ceia: 'LEITE PURO', observacao: 'Boa aceitação alimentar' },
+        { rowNumber: 5, prontuario_nome: '40301 - Camila Mendes Rocha', diagnostico: 'Hiperêmese gravídica', dieta: 'BRANDA', desjejum: 'CHÁ, BISCOITO SALGADO', colacao: 'MAÇÃ', almoco: 'BRANDA, FRANGO COZIDO', lanche: 'SUCO, BISCOITO', jantar: 'SOPA PASSADA FRANGO', ceia: 'CHÁ', observacao: 'Fracionar em pequenas porções' },
+        { rowNumber: 6, prontuario_nome: '40388 - Renata Vasconcelos', diagnostico: 'Gestação gemelar', dieta: 'HIPERPROTEICA', desjejum: 'CAFÉ COMPLETO, CUSCUZ, OVO, QUEIJO', colacao: 'VITAMINA', almoco: 'GERAL, FRANGO ASSADO, FEIJÃO', lanche: 'BEBIDA PROTEICA, BANANA', jantar: 'GERAL, PEIXE ASSADO', ceia: 'MINGAU DE AVEIA', observacao: 'Reforço proteico' }
+      ],
+      ['ONCOLOGICO|' + hoje]: [
+        { rowNumber: 2, prontuario_nome: '51012 - Roberto Carlos Teixeira', diagnostico: 'Quimioterapia em curso', dieta: 'BRANDA', desjejum: 'CHÁ, PÃO FRANCÊS, QUEIJO', colacao: 'BANANA', almoco: 'BRANDA, FRANGO COZIDO', lanche: 'BEBIDA HIPERCALÓRICA (FRESUBIN)', jantar: 'SOPA PASSADA FRANGO', ceia: 'MINGAU', observacao: 'Evitar alimentos crus' },
+        { rowNumber: 3, prontuario_nome: '51048 - Sônia Maria Oliveira', diagnostico: 'Pós-operatório digestivo', dieta: 'PASTOSA', desjejum: 'MINGAU DE AVEIA', colacao: 'VITAMINA', almoco: 'SOPA PASSADA CARNE', lanche: 'IOGURTE NATURAL', jantar: 'SOPA PASSADA FRANGO', ceia: 'LEITE DESNATADO', observacao: 'Temperatura morna' },
+        { rowNumber: 4, prontuario_nome: '51095 - Antônio Marcos Pereira', diagnostico: 'Acompanhamento clínico', dieta: 'GERAL HAS DM', desjejum: 'CAFÉ COMPLETO DM, TAPIOCA', colacao: 'MAÇÃ', almoco: 'GERAL HAS DM, PEIXE COZIDO, SALADA COZIDA', lanche: 'SUCO DM, BISCOITO INTEGRAL', jantar: 'SOPA INTEIRA', ceia: 'CHÁ', observacao: '' }
+      ]
+    },
+    altas: [
+      { dataHora: hoje + ' 09:15', diaLista: hoje, perfil: 'Casa da Gestante', paciente: '40344 - Larissa Gomes Duarte', diagnostico: 'Acompanhante RN UTI', dieta: 'GERAL', usuario: 'enfermagem@hospitalmodelo.exemplo' },
+      { dataHora: ontem + ' 16:40', diaLista: ontem, perfil: 'Casa da Gestante', paciente: '40110 - Patrícia Souza Ribeiro', diagnostico: 'Pós-parto cesáreo', dieta: 'GERAL', usuario: 'nutricao@hospitalmodelo.exemplo' }
+    ],
+    logs: [
+      { dataHora: hoje + ' 09:15', usuario: 'enfermagem@hospitalmodelo.exemplo', acao: 'PACIENTE_REMOVIDO', perfil: 'GESTANTE', detalhes: '{"paciente":"40344 - Larissa Gomes Duarte"}' },
+      { dataHora: hoje + ' 07:30', usuario: 'nutricao@hospitalmodelo.exemplo', acao: 'PACIENTE_ADICIONADO', perfil: 'GESTANTE', detalhes: '{"paciente":"40388 - Renata Vasconcelos"}' },
+      { dataHora: ontem + ' 18:00', usuario: 'nutricao@hospitalmodelo.exemplo', acao: 'DIA_MATERIALIZADO', perfil: 'ONCOLOGICO', detalhes: '{"qtdPacientes":3}' }
+    ]
+  };
+
+  const keyFor = (perfil, dataStr) => (perfil === 'ONCOLOGICO' ? 'ONCOLOGICO' : 'GESTANTE') + '|' + dataStr;
+  const parseBR = (str) => {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(str || '').trim());
+    return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+  };
+  const isTodayOrFuture = (dataStr) => {
+    const d = parseBR(dataStr);
+    if (!d) return false;
+    const h = new Date(); h.setHours(0, 0, 0, 0);
+    return d.getTime() >= h.getTime();
+  };
+  const clonePacientes = (arr, keepRow) => arr.map((p, i) => ({ ...p, rowNumber: keepRow ? (i + 2) : null }));
+
+  const impl = {
+    getItensDieta() { return DB.catalogo.slice(); },
+    getDatasDisponiveis(perfil) {
+      const pref = (perfil === 'ONCOLOGICO' ? 'ONCOLOGICO' : 'GESTANTE') + '|';
+      return Object.keys(DB.sheets).filter(k => k.startsWith(pref)).map(k => k.slice(pref.length));
+    },
+    getPacientesPorData(dataStr, perfil) {
+      const k = keyFor(perfil, dataStr);
+      if (DB.sheets[k] && DB.sheets[k].length) {
+        return { pacientes: clonePacientes(DB.sheets[k], true), herdadoDe: null };
+      }
+      if (isTodayOrFuture(dataStr)) {
+        const alvo = parseBR(dataStr);
+        const datas = impl.getDatasDisponiveis(perfil);
+        let melhor = null, melhorDt = null;
+        datas.forEach(d => {
+          const dt = parseBR(d);
+          if (dt && dt < alvo && (!melhorDt || dt > melhorDt) && (DB.sheets[keyFor(perfil, d)] || []).length) {
+            melhor = d; melhorDt = dt;
+          }
+        });
+        if (melhor) {
+          return { pacientes: clonePacientes(DB.sheets[keyFor(perfil, melhor)], false), herdadoDe: melhor };
+        }
+      }
+      return { pacientes: [], herdadoDe: null };
+    },
+    materializarDia(dataStr, perfil) {
+      const k = keyFor(perfil, dataStr);
+      if (!DB.sheets[k] || !DB.sheets[k].length) {
+        const prev = impl.getPacientesPorData(dataStr, perfil);
+        DB.sheets[k] = clonePacientes(prev.pacientes || [], true);
+        impl.logEvent('DIA_MATERIALIZADO', perfil, { dataStr, copiadoDe: prev.herdadoDe, qtdPacientes: DB.sheets[k].length });
+      }
+      return { success: true, pacientes: clonePacientes(DB.sheets[k], true) };
+    },
+    salvarPaciente(dataStr, paciente, perfil) {
+      const k = keyFor(perfil, dataStr);
+      if (!DB.sheets[k]) DB.sheets[k] = [];
+      const arr = DB.sheets[k];
+      if (paciente.rowNumber) {
+        const idx = arr.findIndex(p => p.rowNumber === paciente.rowNumber);
+        if (idx >= 0) {
+          arr[idx] = { ...paciente };
+          impl.logEvent('PACIENTE_EDITADO', perfil, { dataStr, paciente: paciente.prontuario_nome });
+          return { success: true, rowNumber: paciente.rowNumber };
+        }
+      }
+      const newRow = arr.length + 2;
+      arr.push({ ...paciente, rowNumber: newRow });
+      impl.logEvent('PACIENTE_ADICIONADO', perfil, { dataStr, paciente: paciente.prontuario_nome });
+      return { success: true, rowNumber: newRow };
+    },
+    removerPaciente(dataStr, rowNumber, perfil) {
+      const k = keyFor(perfil, dataStr);
+      const arr = DB.sheets[k] || [];
+      const idx = arr.findIndex(p => Number(p.rowNumber) === Number(rowNumber));
+      if (idx < 0) return { success: false, error: 'Linha inválida.' };
+      const rem = arr.splice(idx, 1)[0];
+      arr.forEach((p, i) => { p.rowNumber = i + 2; });
+      const nowStr = fmtBR(0) + ' ' + new Date().toTimeString().slice(0, 5);
+      DB.altas.unshift({
+        dataHora: nowStr,
+        diaLista: dataStr,
+        perfil: perfil === 'ONCOLOGICO' ? 'Oncológico' : 'Casa da Gestante',
+        paciente: rem.prontuario_nome,
+        diagnostico: rem.diagnostico,
+        dieta: rem.dieta,
+        usuario: 'demo@hospitalmodelo.exemplo'
+      });
+      impl.logEvent('PACIENTE_REMOVIDO', perfil, { dataStr, pacienteNome: rem.prontuario_nome });
+      return { success: true };
+    },
+    verificarSenhaAdmin(senha) {
+      const ok = String(senha || '') === DB.adminPass;
+      impl.logEvent(ok ? 'LOGIN_ADMIN_SUCESSO' : 'LOGIN_ADMIN_FALHA', 'ADMIN', {});
+      return { success: ok };
+    },
+    alterarSenhaAdmin(atual, nova) {
+      if (String(atual || '') !== DB.adminPass) return { success: false, error: 'Senha atual incorreta.' };
+      if (String(nova || '').trim().length < 4) return { success: false, error: 'Mínimo 4 caracteres.' };
+      DB.adminPass = String(nova).trim();
+      return { success: true };
+    },
+    getResumoDias(senha) {
+      if (String(senha || '') !== DB.adminPass) return { success: false, error: 'Acesso negado.', dias: [] };
+      const dias = Object.keys(DB.sheets).map(k => {
+        const [perfil, data] = k.split('|');
+        return { data, perfil, qtdPacientes: DB.sheets[k].length };
+      });
+      return { success: true, dias };
+    },
+    removerDia(dataStr, perfil, senha) {
+      if (String(senha || '') !== DB.adminPass) return { success: false, error: 'Acesso negado.' };
+      delete DB.sheets[keyFor(perfil, dataStr)];
+      return { success: true };
+    },
+    getAltas() { return { success: true, altas: DB.altas.slice() }; },
+    getLogs(senha) {
+      if (String(senha || '') !== DB.adminPass) return { success: false, error: 'Acesso negado.', logs: [] };
+      return { success: true, logs: DB.logs.slice() };
+    },
+    adicionarItemDieta(item) {
+      if (item && !DB.catalogo.includes(item)) DB.catalogo.push(item);
+      return { success: true };
+    },
+    removerItemDieta(item) {
+      DB.catalogo = DB.catalogo.filter(x => x !== item);
+      return { success: true };
+    },
+    logEvent(acao, perfil, detalhes) {
+      const nowStr = fmtBR(0) + ' ' + new Date().toTimeString().slice(0, 5);
+      DB.logs.unshift({ dataHora: nowStr, usuario: 'demo@hospitalmodelo.exemplo', acao, perfil: perfil || '-', detalhes: JSON.stringify(detalhes || {}) });
+    }
+  };
+
+  function makeRunner() {
+    let onOk = null, onErr = null;
+    const proxy = new Proxy({}, {
+      get(_, prop) {
+        if (prop === 'withSuccessHandler') return (fn) => { onOk = fn; return proxy; };
+        if (prop === 'withFailureHandler') return (fn) => { onErr = fn; return proxy; };
+        if (prop === 'withUserObject') return () => proxy;
+        return (...args) => {
+          setTimeout(() => {
+            try {
+              const fn = impl[prop];
+              if (!fn) throw new Error('Método não simulado: ' + String(prop));
+              const res = fn(...args);
+              if (onOk) onOk(res);
+            } catch (e) {
+              if (onErr) onErr(e);
+              else console.error(e);
+            }
+          }, 20);
+        };
+      }
+    });
+    return proxy;
+  }
+
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  Object.defineProperty(window.google.script, 'run', {
+    get() { return makeRunner(); },
+    configurable: true
+  });
+})();
+</script>
+</head>
+<body>
+
+<div id="demo-catalog-bar" style="position:relative;z-index:999990;background:#0f172a;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;line-height:1.4;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #334155;">
+  <span><strong>Modo demonstração</strong>: ambiente público no navegador com dados 100% fictícios. | Controle de Dietas (senha admin: <code>demo123</code>)</span>
+  <a href="../" style="color:#93c5fd;text-decoration:none;font-weight:600;white-space:nowrap;">Voltar ao catálogo</a>
+</div>
+
+
+
+<header class="topbar">
+  <div class="in">
+    <a class="brand" href="#">
+      <span class="dot" id="brand-dot">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </span>
+      <span class="brand-texts"><b id="brand-title">Casa da Gestante</b><small>Controle de Dietas</small></span>
+    </a>
+
+    <div class="profile-switch" role="tablist" aria-label="Seletor de Perfil">
+      <button type="button" class="profile-btn active" id="profile-btn-gestante" onclick="trocarPerfil('GESTANTE')">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+        <span class="btn-text">Gestante</span>
+      </button>
+      <button type="button" class="profile-btn" id="profile-btn-onco" onclick="trocarPerfil('ONCOLOGICO')">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-2.2 2.8-2.2 6.2 0 9 2.2-2.8 2.2-6.2 0-9z"/><path d="M12 12l-5.5 9"/><path d="M12 12l5.5 9"/></svg>
+        <span class="btn-text">Oncológico</span>
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <select id="date-select" class="date-selector" onchange="onDateChange()">
+        <option value="">Carregando datas...</option>
+      </select>
+      <span style="position:relative;display:inline-block">
+        <button class="btn icon-btn" title="Escolher outro dia (ex: preparar o de amanhã)" onclick="try{document.getElementById('novo-dia-input').showPicker()}catch(e){}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+          <span class="btn-text">Dia</span>
+        </button>
+        <input type="date" id="novo-dia-input" title="Escolher outro dia (ex: preparar o de amanhã)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;pointer-events:none;" onchange="onNovoDiaEscolhido()">
+      </span>
+      <button class="btn primary icon-btn btn-novo-top" title="Adicionar Paciente" onclick="openFormModal()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><path d="M16 21v-2a4 4 0 0 0-4-4H5c-2.2 0-4 1.8-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        <span class="btn-text">Novo</span>
+      </button>
+      <button class="btn icon-btn" title="Imprimir várias etiquetas de uma vez" onclick="abrirImpressaoLote()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span class="btn-text">Etiquetas</span>
+      </button>
+      <button class="btn icon-btn" title="Imprimir mapa para a Copeira" onclick="imprimirMapa()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        <span class="btn-text">Imprimir Mapa / PDF</span>
+      </button>
+      <button class="btn icon-btn" style="color: #1f8c70; border-color: #1f8c70; background: #eef8f5;" title="Baixar planilha em formato Excel/CSV" onclick="baixarPlanilhaMapa()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        <span class="btn-text">Planilha</span>
+      </button>
+      <button class="lockbtn" id="btn-som" title="Ativar/desativar sons" aria-label="Ativar ou desativar sons do sistema" onclick="alternarSom()"></button>
+      <button class="lockbtn" title="Área de administração" onclick="abrirLoginAdmin()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-header" style="gap:10px; flex-wrap:wrap;">
+      <h2 id="table-title">Pacientes do Dia</h2>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span class="contador-pacientes" id="contador-pacientes"></span>
+        <input type="search" id="busca-paciente" class="busca-paciente" placeholder="Buscar paciente..." oninput="onBuscaPaciente()">
+      </div>
+    </div>
+    <div id="banner-heranca" class="banner-heranca" style="display:none"></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Paciente / Diagnóstico</th>
+            <th>Dieta</th>
+            <th>Desjejum (6h)</th>
+            <th>Colação (9h)</th>
+            <th>Almoço (12h)</th>
+            <th>Lanche (15h)</th>
+            <th>Jantar (18h)</th>
+            <th>Ceia (21h)</th>
+            <th>Observação</th>
+          </tr>
+        </thead>
+        <tbody id="tb-pacientes">
+          <tr><td colspan="9" class="loader">Carregando dados...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Botão flutuante "Novo Paciente" (mobile) -->
+<button class="fab-novo" title="Adicionar Paciente" aria-label="Adicionar paciente" onclick="openFormModal()">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- Toasts -->
+<div id="toasts"></div>
+
+<!-- Modal de Impressão -->
+<div class="overlay" id="modal-print">
+  <div class="modal" style="max-width: 450px;">
+    <div class="modal-header">
+      <h3>Imprimir Etiqueta</h3>
+      <button class="xbtn" onclick="closeModal('modal-print')">×</button>
+    </div>
+    <div class="label-preview-wrapper">
+      <div class="label-preview" id="print-area">
+        <div class="label-top">
+          <span id="lbl-setor">Casa da Gestante</span>
+          <span id="lbl-data"></span>
+        </div>
+        <div class="label-paciente" id="lbl-paciente"></div>
+        <div class="label-diag" id="lbl-diag"></div>
+        <div class="label-refeicao-row">
+          <span class="label-refeicao" id="lbl-refeicao"></span>
+          <span class="label-dieta-tag" id="lbl-dieta"></span>
+        </div>
+        <div class="label-item" id="lbl-item"></div>
+        <div class="label-obs" id="lbl-obs"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-print')">Cancelar</button>
+      <button class="btn primary" onclick="imprimirEtiqueta()">Imprimir Etiqueta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Impressão em Lote -->
+<div class="overlay" id="modal-lote">
+  <div class="modal" style="max-width: 460px;">
+    <div class="modal-header">
+      <h3>Imprimir em lote</h3>
+      <button class="xbtn" onclick="closeModal('modal-lote')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--mut); margin-bottom:16px; line-height:1.5;">
+        Data: <b id="lote-data-label"></b>. Marque as refeições que quer imprimir — o sistema gera uma etiqueta para cada paciente que tiver aquela refeição preenchida.
+      </p>
+      <div id="lote-meals" class="chips"></div>
+      <p id="lote-resumo" style="font-size:12.5px; color:var(--mut); margin-top:14px;"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal('modal-lote')">Cancelar</button>
+      <button type="button" class="btn primary" id="btn-lote-imprimir" onclick="imprimirLote()">Imprimir selecionadas</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Formulário -->
+<div class="overlay" id="modal-form">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="form-title">Adicionar Paciente</h3>
+      <button class="xbtn" onclick="closeModal('modal-form')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="paciente-form" onsubmit="salvarPacienteForm(event)">
+        <input type="hidden" id="f-id">
+        <div class="field">
+          <label>Dia do paciente</label>
+          <input type="date" id="f-data" required>
+          <small id="f-data-hint" style="display:block; margin-top:5px; font-size:12px; color:var(--mut);"></small>
+        </div>
+        <div class="field">
+          <label>Prontuário / Nome do Paciente</label>
+          <input type="text" id="f-nome" required placeholder="Ex: 32083 - Antonia de Araujo Silva">
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>Diagnóstico</label>
+            <input type="text" id="f-diag" placeholder="Ex: Puérpera">
+          </div>
+          <div class="field">
+            <label>Dieta</label>
+            <input type="text" id="f-dieta" required placeholder="Ex: Geral HAS DM">
+          </div>
+        </div>
+        
+        <hr style="border:0; border-top:1px solid var(--line); margin: 15px 0;">
+        <p style="font-weight:600; margin-bottom: 10px; color: var(--mut); font-size:12px; text-transform:uppercase;">Refeições do Dia</p>
+        <p style="font-size:12px; color:var(--mut); margin-bottom:14px;">Clique para selecionar vários itens cadastrados, ou digite algo personalizado no campo de texto.</p>
+
+        <div id="meal-fields"></div>
+
+        <div class="field">
+          <label>Observação</label>
+          <textarea id="f-obs" placeholder="Observações adicionais (opcional)" style="min-height:60px"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-danger" id="btn-alta" style="margin-right:auto; display:none" onclick="darAltaPaciente()">Dar alta</button>
+      <button type="button" class="btn" onclick="closeModal('modal-form')">Cancelar</button>
+      <button type="submit" form="paciente-form" class="btn primary" id="btn-salvar">Salvar Paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Login Admin -->
+<div class="overlay" id="modal-admin-login">
+  <div class="modal" style="max-width: 380px;">
+    <div class="modal-header">
+      <h3>Área de Administração</h3>
+      <button class="xbtn" onclick="closeModal('modal-admin-login')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="admin-login-form" onsubmit="confirmarSenhaAdmin(event)">
+        <div class="field">
+          <label>Senha de administrador</label>
+          <input type="password" id="f-admin-senha" required placeholder="Digite a senha" autofocus>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeModal('modal-admin-login')">Cancelar</button>
+      <button type="submit" form="admin-login-form" class="btn primary" id="btn-admin-entrar">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Painel Admin (Itens, Dias, Histórico, Senha) -->
+<div class="overlay" id="modal-admin">
+  <div class="modal" style="max-width: 640px;">
+    <div class="modal-header">
+      <h3>Administração</h3>
+      <button class="xbtn" onclick="closeModal('modal-admin')">×</button>
+    </div>
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" id="admin-tab-itens" onclick="trocarAbaAdmin('itens')">Itens de Dieta</button>
+      <button type="button" class="admin-tab" id="admin-tab-dias" onclick="trocarAbaAdmin('dias')">Dias</button>
+      <button type="button" class="admin-tab" id="admin-tab-altas" onclick="trocarAbaAdmin('altas')">Altas</button>
+      <button type="button" class="admin-tab" id="admin-tab-logs" onclick="trocarAbaAdmin('logs')">Histórico</button>
+      <button type="button" class="admin-tab" id="admin-tab-senha" onclick="trocarAbaAdmin('senha')">Senha</button>
+    </div>
+    <div class="modal-body">
+      <div id="admin-body">
+        <div class="loader">Carregando...</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn primary" onclick="closeModal('modal-admin')">Concluído</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // === Sound UX System (Web Audio API) ===
+  const SoundUX = {
+    ctx: null,
+    muted: localStorage.getItem('cg_mute') === '1',
+    init() {
+      if (!this.ctx) {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    },
+    playOsc(type, freq, time, vol=0.1) {
+      if (!this.ctx || this.muted) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + time);
+      
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      
+      osc.start();
+      osc.stop(this.ctx.currentTime + time);
+    },
+    hover() {
+      this.playOsc('sine', 400, 0.05, 0.01);
+    },
+    click() {
+      this.playOsc('triangle', 600, 0.05, 0.05);
+      setTimeout(() => this.playOsc('sine', 800, 0.05, 0.02), 20);
+    },
+    success() {
+      this.playOsc('sine', 523.25, 0.3, 0.05); // C5
+      setTimeout(() => this.playOsc('sine', 659.25, 0.4, 0.05), 100); // E5
+      setTimeout(() => this.playOsc('sine', 783.99, 0.5, 0.05), 200); // G5
+    },
+    error() {
+      this.playOsc('sawtooth', 150, 0.2, 0.05);
+      setTimeout(() => this.playOsc('sawtooth', 120, 0.3, 0.05), 150);
+    },
+    print() {
+      this.playOsc('square', 300, 0.1, 0.02);
+      setTimeout(() => this.playOsc('square', 400, 0.1, 0.02), 50);
+      setTimeout(() => this.playOsc('square', 300, 0.1, 0.02), 100);
+    }
+  };
+
+  // === Rastreamento Frontend (Tracker) ===
+  const Tracker = {
+    log(acao, detalhes = {}) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.logEvent(acao, currentPerfil, detalhes);
+      } else {
+        console.log(`[TRACKER] ${acao}`, currentPerfil, detalhes);
+      }
+    }
+  };
+
+  // Event Delegation for Sounds (suporta elementos criados dinamicamente)
+  document.body.addEventListener('mouseover', (e) => {
+    if (e.target.closest('.btn, .meal-btn, .edit-btn, .chip, .xbtn, .profile-btn, .row-actions button, .fab-novo, .td-toggle button, .admin-tab, .mini-btn')) {
+      SoundUX.init();
+      SoundUX.hover();
+    }
+  });
+
+  document.body.addEventListener('click', (e) => {
+    SoundUX.init();
+    if (e.target.closest('.btn, .meal-btn, .edit-btn, .chip, .xbtn, .profile-btn, .row-actions button, .fab-novo, .td-toggle button, .admin-tab, .mini-btn')) {
+      SoundUX.click();
+    }
+  });
+
+
+  let dataPacientes = [];
+  let currentDate = "";
+  let currentPerfil = localStorage.getItem('cg_perfil') || 'GESTANTE';
+  let catalogoItens = []; // lista única de itens, compartilhada entre refeições e perfis
+  let mealFormState = {};
+
+  const MEAL_CATEGORIES = [
+    { field: 'desjejum', label: 'Desjejum (6h)', printName: 'Desjejum 6H' },
+    { field: 'colacao', label: 'Colação (9h)', printName: 'Colação 9H' },
+    { field: 'almoco', label: 'Almoço (12h)', printName: 'Almoço 12H' },
+    { field: 'lanche', label: 'Lanche (15h)', printName: 'Lanche 15H' },
+    { field: 'jantar', label: 'Jantar (18h)', printName: 'Jantar 18H' },
+    { field: 'ceia', label: 'Ceia (21h)', printName: 'Ceia 21H' }
+  ];
+
+  const MOCK_CATALOGO = [
+    'CAFÉ PURO', 'CAFÉ COMPLETO', 'CAFÉ COMPLETO DM', 'CHÁ', 'LEITE PURO', 'LEITE DESNATADO',
+    'BISCOITO', 'BISCOITO SALGADO', 'BISCOITO INTEGRAL', 'BISCOITO DOCE',
+    'CUSCUZ', 'TAPIOCA', 'OVO', 'QUEIJO',
+    'IOGURTE', 'IOGURTE COM FRUTAS', 'IOGURTE NATURAL',
+    'MINGAU', 'MINGAU DM', 'MINGAU DE AVEIA',
+    'PÃO FRANCÊS', 'PÃO INTEGRAL', 'PÃO COM QUEIJO',
+    'SUCO', 'SUCO DM', 'VITAMINA', 'VITAMINA DM',
+    'BEBIDA PROTEICA', 'BEBIDA HIPERCALÓRICA (FRESUBIN)',
+    'LARANJA', 'MAÇÃ', 'BANANA', 'TANGERINA', 'MAMÃO', 'MELANCIA', 'MELÃO',
+    'SALADA COZIDA', 'SALADA CRUA', 'FEIJÃO',
+    'FRANGO ASSADO', 'FRANGO COZIDO', 'MACARRÃO',
+    'PEIXE ASSADO', 'PEIXE COZIDO',
+    'SOPA INTEIRA', 'SOPA PASSADA', 'SOPA INTEIRA FRANGO', 'SOPA INTEIRA CARNE', 'SOPA PASSADA FRANGO', 'SOPA PASSADA CARNE',
+    'GERAL', 'GERAL HAS DM', 'BRANDA'
+  ];
+
+  const SPINNER_SVG = '<svg class="spinner" viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="40 100"/></svg>';
+
+  // Escapa texto para inserção segura em HTML (evita quebra de layout / injeção
+  // caso um nome ou item contenha caracteres como < > & " ').
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Retorna a data de hoje no formato dd/mm/yyyy (função pura, sem efeitos colaterais).
+  function getDataAtual() {
+    const data = new Date();
+    const dia = String(data.getDate()).padStart(2, '0');
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const ano = data.getFullYear();
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  // Helper para amanhã (dia seguinte ao atual), formato dd/mm/yyyy
+  function getDataAmanha() {
+    const data = new Date();
+    data.setDate(data.getDate() + 1);
+    const dia = String(data.getDate()).padStart(2, '0');
+    const mes = String(data.getMonth() + 1).padStart(2, '0');
+    const ano = data.getFullYear();
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  // Converte "dd/mm/yyyy" para "yyyy-mm-dd" (formato aceito por <input type="date">).
+  function dataBRParaISO(dataBR) {
+    const [dia, mes, ano] = dataBR.split('/');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  // Toasts
+  function showToast(msg, type='success') {
+    if(typeof SoundUX !== 'undefined') {
+      if(type === 'success') SoundUX.success();
+      if(type === 'error') SoundUX.error();
+    }
+    const c = document.getElementById('toasts');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+
+    let icon = '';
+    if (type === 'success') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    } else if (type === 'error') {
+      icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+    }
+
+    t.innerHTML = icon + '<span>' + msg + '</span>';
+    c.appendChild(t);
+
+    setTimeout(() => {
+      t.style.opacity = '0';
+      t.style.transform = 'translateY(10px)';
+      setTimeout(() => t.remove(), 300);
+    }, 3000);
+  }
+
+  // === Controle de som (mudo persistente) ===
+  const SOM_ON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  const SOM_OFF_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+  function atualizarIconeSom() {
+    const btn = document.getElementById('btn-som');
+    if (btn) btn.innerHTML = SoundUX.muted ? SOM_OFF_SVG : SOM_ON_SVG;
+  }
+
+  function alternarSom() {
+    SoundUX.muted = !SoundUX.muted;
+    localStorage.setItem('cg_mute', SoundUX.muted ? '1' : '0');
+    atualizarIconeSom();
+    showToast(SoundUX.muted ? 'Sons desativados' : 'Sons ativados');
+  }
+
+  // Init
+  document.addEventListener("DOMContentLoaded", () => {
+    aplicarTemaPerfil();
+    atualizarIconeSom();
+    loadCatalogo();
+    loadDates();
+    // Sugere amanhã como valor inicial do seletor "+ Novo dia".
+    document.getElementById("novo-dia-input").value = dataBRParaISO(getDataAmanha());
+  });
+
+  // === Perfis ===
+  function trocarPerfil(perfil) {
+    if (perfil === currentPerfil) return;
+    currentPerfil = perfil;
+    localStorage.setItem('cg_perfil', perfil);
+    aplicarTemaPerfil();
+    Tracker.log('TROCA_PERFIL', { novoPerfil: perfil });
+    showToast(perfil === 'ONCOLOGICO' ? 'Perfil Oncológico ativo' : 'Perfil Casa da Gestante ativo');
+    loadDates();
+  }
+
+  function aplicarTemaPerfil() {
+    const isOnco = currentPerfil === 'ONCOLOGICO';
+    document.body.classList.toggle('theme-onco', isOnco);
+    document.getElementById('profile-btn-gestante').classList.toggle('active', !isOnco);
+    document.getElementById('profile-btn-onco').classList.toggle('active', isOnco);
+    document.getElementById('brand-title').innerText = isOnco ? 'Setor Oncológico' : 'Casa da Gestante';
+  }
+
+  // === Catálogo de Itens de Dieta ===
+  function loadCatalogo() {
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler((cat) => { catalogoItens = cat; }).getItensDieta();
+    } else {
+      catalogoItens = [...MOCK_CATALOGO];
+    }
+  }
+
+  function loadDates() {
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(renderDates).getDatasDisponiveis(currentPerfil);
+    } else {
+      const mockDates = currentPerfil === 'ONCOLOGICO' ? ['17/07/2026'] : ['17/07/2026', '18/07/2026'];
+      setTimeout(() => renderDates(mockDates), 300);
+    }
+  }
+
+  // Converte "dd/mm/yyyy" em Date para ordenação. Retorna null se não bater o formato.
+  function parseDataBR(str) {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((str || '').trim());
+    if (!m) return null;
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  }
+
+  function renderDates(dates) {
+    const sel = document.getElementById("date-select");
+    sel.innerHTML = "";
+
+    // Garantir que a data atual e a de amanhã estão na lista, se não, adiciona
+    const hoje = getDataAtual();
+    const amanha = getDataAmanha();
+    if (!dates.includes(hoje)) dates.push(hoje);
+    if (!dates.includes(amanha)) dates.push(amanha);
+
+    // Ordena por data (mais recente primeiro); datas em formato inesperado vão para o fim.
+    dates.sort((a, b) => {
+      const da = parseDataBR(a), db = parseDataBR(b);
+      if (da && db) return db - da;
+      if (da) return -1;
+      if (db) return 1;
+      return a.localeCompare(b);
+    });
+
+    dates.forEach(d => {
+      const opt = document.createElement("option");
+      opt.value = d;
+      opt.innerText = d;
+      sel.appendChild(opt);
+    });
+
+    // Padrão: abre no dia de HOJE. Abrir em "amanhã" confundia a equipe e,
+    // combinado com a antiga herança-na-leitura, causava o bug de paciente com
+    // alta reaparecendo no dia seguinte. Amanhã continua a um clique no seletor.
+    sel.value = hoje;
+    // Setar .value por código NÃO dispara o evento onchange, então precisamos
+    // carregar os pacientes do dia manualmente aqui. Sem isto, a tabela nunca
+    // puxa os dados da planilha ao abrir a página ou ao trocar de perfil.
+    onDateChange();
+  }
+
+  function onDateChange() {
+    const s = document.getElementById("date-select");
+    currentDate = s.value;
+    Tracker.log('MUDOU_DATA_VISUALIZADA', { data: currentDate });
+    renderAll();
+  }
+
+  // Data de onde os pacientes exibidos foram herdados (prévia ainda não gravada),
+  // ou null quando o dia já tem aba própria na planilha.
+  let diaHerdadoDe = null;
+
+  function renderResultado(res) {
+    // Compatibilidade: aceita tanto o formato novo {pacientes, herdadoDe}
+    // quanto o antigo (array direto).
+    const pacientes = Array.isArray(res) ? res : (res && res.pacientes) || [];
+    diaHerdadoDe = Array.isArray(res) ? null : (res && res.herdadoDe) || null;
+    renderTable(pacientes);
+    atualizarBannerHeranca();
+  }
+
+  function atualizarBannerHeranca() {
+    const banner = document.getElementById("banner-heranca");
+    if (diaHerdadoDe) {
+      banner.style.display = "";
+      banner.innerHTML = `Prévia do dia <b>${escapeHtml(currentDate)}</b> baseada nos pacientes de <b>${escapeHtml(diaHerdadoDe)}</b>. Nada foi gravado ainda — este dia só será salvo na planilha quando você editar, adicionar ou der alta em alguém. Altas dadas em ${escapeHtml(diaHerdadoDe)} são refletidas aqui automaticamente.`;
+    } else {
+      banner.style.display = "none";
+      banner.innerHTML = "";
+    }
+  }
+
+  function renderAll() {
+    const perfilLabel = currentPerfil === 'ONCOLOGICO' ? 'Oncológico' : 'Casa da Gestante';
+    document.getElementById("table-title").innerText = `Pacientes do Dia (${perfilLabel}): ${currentDate}`;
+
+    const tbody = document.getElementById("tb-pacientes");
+    tbody.innerHTML = "<tr><td colspan='9' class='loader'>Buscando pacientes...</td></tr>";
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(renderResultado).getPacientesPorData(currentDate, currentPerfil);
+    } else {
+      setTimeout(() => {
+        if (currentPerfil === 'ONCOLOGICO') {
+          renderResultado([
+            { rowNumber: 2, prontuario_nome: "40521 - Carlos Eduardo Menezes", diagnostico: "Oncológico", dieta: "Branda Hipercalórica", desjejum: "MINGAU DE AVEIA + FRUTA", colacao: "SUCO ADOÇADO", almoco: "BRANDA COM FRANGO DESFIADO", lanche: "VITAMINA HIPERCALÓRICA", jantar: "SOPA CREMOSA", ceia: "MINGAU + COMPLEMENTO", observacao: "" }
+          ]);
+        } else {
+          renderResultado([
+            { rowNumber: 2, prontuario_nome: "21768 - Maria Evilene Menezes Oliveira", diagnostico: "Puerpera", dieta: "Geral", desjejum: "CAFE COMPLETO + 1 OVO", colacao: "SUCO + BISCOITO", almoco: "GERAL COM FRANGO", lanche: "VITAMINA + BISCOITO", jantar: "BRANDA DE FRANGO", ceia: "MINGAU", observacao: "" },
+            { rowNumber: 3, prontuario_nome: "32083 - Antonia de Araujo Silva", diagnostico: "Puérpera", dieta: "Geral HAS DM", desjejum: "CAFÉ COMPLETO DM", colacao: "SUCO DM", almoco: "GERAL HAS DM", lanche: "VITAMINA DM", jantar: "BRANDA DM HAS", ceia: "MINGAU DM + 1 FRUTA", observacao: "" }
+          ]);
+        }
+      }, 500);
+    }
+  }
+
+  // Texto digitado na busca de pacientes do dia (filtro apenas visual).
+  let filtroPaciente = '';
+
+  function onBuscaPaciente() {
+    filtroPaciente = document.getElementById('busca-paciente').value.trim().toLowerCase();
+    renderTable(dataPacientes);
+  }
+
+  function renderTable(pacientes) {
+    dataPacientes = pacientes;
+    const tbody = document.getElementById("tb-pacientes");
+    tbody.innerHTML = "";
+
+    const contador = document.getElementById("contador-pacientes");
+    contador.textContent = pacientes.length === 0 ? "" :
+      pacientes.length + (pacientes.length === 1 ? " paciente" : " pacientes");
+
+    if (pacientes.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='9' class='loader'>Nenhum paciente encontrado para esta data. Adicione um novo!</td></tr>";
+      return;
+    }
+
+    // Filtro de busca: compara com nome/prontuário, diagnóstico e dieta.
+    // Mantém o índice ORIGINAL de cada paciente, usado por editar/imprimir.
+    const visiveis = [];
+    pacientes.forEach((p, index) => {
+      if (filtroPaciente) {
+        const alvo = `${p.prontuario_nome} ${p.diagnostico} ${p.dieta}`.toLowerCase();
+        if (!alvo.includes(filtroPaciente)) return;
+      }
+      visiveis.push({ p, index });
+    });
+
+    if (visiveis.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='9' class='loader'>Nenhum paciente corresponde à busca.</td></tr>";
+      return;
+    }
+    if (filtroPaciente) {
+      contador.textContent = visiveis.length + " de " + pacientes.length + " pacientes";
+    }
+
+    const EDIT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+    const PRINT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
+
+    visiveis.forEach(({ p, index }) => {
+      const tr = document.createElement("tr");
+
+      const tdInfo = document.createElement("td");
+      tdInfo.setAttribute("data-label", "Paciente");
+      tdInfo.className = "td-info";
+      // Prontuário vira um chip separado do nome, quando o padrão "123 - Nome" é usado.
+      const mNome = /^(\d+)\s*-\s*(.+)$/.exec(p.prontuario_nome || '');
+      const nomeHtml = mNome
+        ? `<span class="pront-chip">${escapeHtml(mNome[1])}</span><div class="paciente-nome">${escapeHtml(mNome[2])}</div>`
+        : `<div class="paciente-nome">${escapeHtml(p.prontuario_nome)}</div>`;
+      tdInfo.innerHTML = `
+        ${nomeHtml}
+        <div class="paciente-diag">${escapeHtml(p.diagnostico)}</div>
+        <div class="row-actions">
+          <button type="button" title="Editar paciente" aria-label="Editar paciente" onclick="openFormModal(${index})">${EDIT_SVG}</button>
+          <button type="button" title="Imprimir todas as etiquetas deste paciente" aria-label="Imprimir todas as etiquetas deste paciente" onclick="imprimirTodasDoPaciente(${index})">${PRINT_SVG}</button>
+        </div>
+      `;
+
+      const tdDieta = document.createElement("td");
+      tdDieta.setAttribute("data-label", "Dieta");
+      tdDieta.className = "td-dieta";
+      // Cor automática da badge conforme o tipo de dieta (DM / HAS).
+      const dietaLower = (p.dieta || '').toLowerCase();
+      const dietaCls = dietaLower.includes('dm') ? ' dieta-dm' : (dietaLower.includes('has') ? ' dieta-has' : '');
+      tdDieta.innerHTML = `<span class="dieta-badge${dietaCls}">${escapeHtml(p.dieta)}</span>`;
+
+      tr.appendChild(tdInfo);
+      tr.appendChild(tdDieta);
+
+      // Botão (só mobile) que expande/recolhe as refeições do card.
+      const tdToggle = document.createElement("td");
+      tdToggle.className = "td-toggle";
+      const qtdRef = MEAL_CATEGORIES.filter(c => p[c.field]).length;
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.textContent = `Ver refeições (${qtdRef}) ▾`;
+      toggleBtn.onclick = () => {
+        const aberto = tr.classList.toggle("open-meals");
+        toggleBtn.textContent = aberto ? "Ocultar refeições ▴" : `Ver refeições (${qtdRef}) ▾`;
+      };
+      tdToggle.appendChild(toggleBtn);
+      tr.appendChild(tdToggle);
+
+      MEAL_CATEGORIES.forEach(cat => {
+        const td = document.createElement("td");
+        td.setAttribute("data-label", cat.label);
+        td.className = "td-refeicao";
+        const val = p[cat.field];
+        td.innerHTML = val
+          ? `<button class="meal-btn" title="Imprimir etiqueta: ${escapeHtml(val)}" onclick="openPrintModal(${index}, '${cat.field}')">
+               <span class="meal-txt">${escapeHtml(val)}</span>
+               ${PRINT_SVG}
+             </button>`
+          : '-';
+        tr.appendChild(td);
+      });
+
+      const tdObs = document.createElement("td");
+      tdObs.setAttribute("data-label", "Observação");
+      tdObs.className = "td-obs";
+      if (p.observacao) {
+        tdObs.innerHTML = `<span class="obs-alert">⚠️ ${escapeHtml(p.observacao)}</span>`;
+      } else {
+        tdObs.textContent = '-';
+        tdObs.classList.add('obs-vazia'); // ocultada no layout de cards (mobile)
+      }
+      tr.appendChild(tdObs);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Cores do perfil ativo, usadas na janela de impressão (documento separado,
+  // sem acesso às custom properties --pri/--pri-d da página principal).
+  function getCoresPerfil() {
+    return currentPerfil === 'ONCOLOGICO'
+      ? { pri: '#0e7a5f', priD: '#0a5a46' }
+      : { pri: '#c2255c', priD: '#99194a' };
+  }
+
+  // Monta o HTML interno de uma etiqueta (o conteúdo do .label-preview) para um
+  // paciente e uma refeição. Usado tanto no preview em tela quanto na impressão
+  // única e em lote, garantindo que os três fiquem sempre idênticos.
+  // A data é rotulada como "SERVIR" — é o dia em que a refeição será consumida,
+  // o que evita a confusão de "comida vencida" ao imprimir hoje a refeição de amanhã.
+  function buildLabelInner(p, cat) {
+    const setor = currentPerfil === 'ONCOLOGICO' ? 'Setor Oncológico' : 'Casa da Gestante';
+    const pacienteStr = p.prontuario_nome.includes("-")
+      ? `${p.prontuario_nome.split('-')[0].trim()} - ${p.prontuario_nome.split('-').slice(1).join('-').trim()}`
+      : p.prontuario_nome;
+    const obs = p.observacao ? ('⚠ ' + p.observacao) : '';
+    return `
+        <div class="label-top">
+          <span>${escapeHtml(setor)}</span>
+          <span>SERVIR ${escapeHtml(currentDate)}</span>
+        </div>
+        <div class="label-paciente">${escapeHtml(pacienteStr)}</div>
+        <div class="label-diag">${escapeHtml(p.diagnostico || '')}</div>
+        <div class="label-refeicao-row">
+          <span class="label-refeicao">${escapeHtml(cat.printName)}</span>
+          <span class="label-dieta-tag">${escapeHtml((p.dieta || '').toUpperCase())}</span>
+        </div>
+        <div class="label-item">${escapeHtml(p[cat.field] || '')}</div>
+        <div class="label-obs">${escapeHtml(obs)}</div>`;
+  }
+
+  // CSS compartilhado das etiquetas na janela de impressão. `pageBreak` ativa a
+  // quebra de página por etiqueta (usado no lote).
+  function buildLabelCss(cores, pageBreak) {
+    return `
+  @page { size: 104mm 56mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; color: #000; }
+  .label-preview { width: 104mm; height: 56mm; padding: 3mm 3mm 3mm 5.5mm; position: relative; overflow: hidden; display: flex; flex-direction: column; ${pageBreak ? 'page-break-after: always;' : ''} }
+  .label-preview:last-child { page-break-after: auto; }
+  .label-preview::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2.5mm; background: ${cores.pri}; }
+  .label-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4pt; color: #000; padding-bottom: 1.3mm; border-bottom: 0.4mm solid #999; margin-bottom: 1.6mm; }
+  .label-paciente { font-size: 10.5pt; font-weight: 800; line-height: 1.2; margin-bottom: 0.6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-diag { font-size: 7.8pt; color: #000; font-weight: 600; margin-bottom: 1.8mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label-diag:empty { display: none; }
+  .label-refeicao-row { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.8mm; flex-wrap: wrap; }
+  .label-refeicao { display: inline-block; background: ${cores.pri}; color: #fff; font-size: 9pt; font-weight: 800; padding: 1mm 2.2mm; border-radius: 1mm; text-transform: uppercase; letter-spacing: 0.3pt; }
+  .label-dieta-tag { font-size: 7.3pt; font-weight: 700; color: ${cores.priD}; border: 0.4mm solid ${cores.pri}; border-radius: 1mm; padding: 0.5mm 1.5mm; text-transform: uppercase; }
+  .label-item { flex: 1; display: flex; align-items: center; font-size: 13pt; font-weight: 800; line-height: 1.2; overflow: hidden; }
+  .label-obs { font-size: 8pt; font-weight: 800; color: #000; margin-top: auto; border: 0.5mm solid #000; border-radius: 1mm; padding: 1mm 1.6mm; line-height: 1.2; }
+  .label-obs:empty { display: none; }`;
+  }
+
+  // Abre uma janela nova com uma ou mais etiquetas e dispara a impressão.
+  // O app roda dentro de um iframe protegido pelo Apps Script, onde window.print()
+  // costuma ser bloqueado; abrir uma janela própria contorna essa restrição.
+  function imprimirEtiquetas(labelsInner) {
+    if (!labelsInner.length) {
+      showToast("Nenhuma etiqueta para imprimir", "error");
+      return;
+    }
+    if (typeof SoundUX !== 'undefined') SoundUX.print();
+    const cores = getCoresPerfil();
+    const janela = window.open('', '_blank', 'width=480,height=420');
+    if (!janela) {
+      showToast("Permita pop-ups no navegador para imprimir", "error");
+      return;
+    }
+
+    const corpo = labelsInner.map(inner => `<div class="label-preview">${inner}</div>`).join('');
+    janela.document.write(`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><title>Etiquetas</title>
+<style>${buildLabelCss(cores, labelsInner.length > 1)}</style>
+</head><body>${corpo}</body></html>`);
+    janela.document.close();
+
+    setTimeout(() => { janela.focus(); janela.print(); }, 350);
+    janela.onafterprint = () => janela.close();
+  }
+
+  // === Modal Print (etiqueta única) ===
+  let printAtual = null; // { p, cat } da etiqueta atualmente no preview
+
+  function imprimirEtiqueta() {
+    if (!printAtual) return;
+    
+    Tracker.log('IMPRESSAO_ETIQUETA', { paciente: printAtual.p.prontuario_nome, refeicao: printAtual.cat.label });
+    imprimirEtiquetas([ buildLabelInner(printAtual.p, printAtual.cat) ]);
+    closeModal('modal-print');
+  }
+
+  function openPrintModal(index, field) {
+    const p = dataPacientes[index];
+    const cat = MEAL_CATEGORIES.find(c => c.field === field);
+    if (!cat || !p[field]) return;
+
+    printAtual = { p, cat };
+    document.getElementById("print-area").innerHTML = buildLabelInner(p, cat);
+
+    showToast("Etiqueta pronta para impressão");
+    document.getElementById("modal-print").classList.add("open");
+  }
+
+  // === Impressão em lote ===
+  let loteMealsSelecionadas = {}; // field -> bool
+
+  function abrirImpressaoLote() {
+    if (!dataPacientes.length) {
+      showToast("Nenhum paciente nesta data para imprimir", "error");
+      return;
+    }
+    loteMealsSelecionadas = {};
+    document.getElementById("lote-data-label").innerText = currentDate;
+    renderLoteMeals();
+    document.getElementById("modal-lote").classList.add("open");
+  }
+
+  function renderLoteMeals() {
+    const cont = document.getElementById("lote-meals");
+    cont.innerHTML = "";
+    MEAL_CATEGORIES.forEach(cat => {
+      const qtd = dataPacientes.filter(p => p[cat.field]).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (loteMealsSelecionadas[cat.field] ? " on" : "");
+      btn.textContent = `${cat.label} (${qtd})`;
+      btn.disabled = qtd === 0;
+      if (qtd === 0) btn.style.opacity = "0.4";
+      btn.onclick = () => {
+        loteMealsSelecionadas[cat.field] = !loteMealsSelecionadas[cat.field];
+        renderLoteMeals();
+      };
+      cont.appendChild(btn);
+    });
+    atualizarResumoLote();
+  }
+
+  function contarEtiquetasLote() {
+    let total = 0;
+    MEAL_CATEGORIES.forEach(cat => {
+      if (loteMealsSelecionadas[cat.field]) total += dataPacientes.filter(p => p[cat.field]).length;
+    });
+    return total;
+  }
+
+  function atualizarResumoLote() {
+    const total = contarEtiquetasLote();
+    document.getElementById("lote-resumo").innerText =
+      total === 0 ? "" : `${total} etiqueta${total === 1 ? '' : 's'} ser${total === 1 ? 'á' : 'ão'} impressa${total === 1 ? '' : 's'}.`;
+  }
+
+  function imprimirLote() {
+    const inners = [];
+    MEAL_CATEGORIES.forEach(cat => {
+      if (!loteMealsSelecionadas[cat.field]) return;
+      dataPacientes.forEach(p => {
+        if (p[cat.field]) inners.push(buildLabelInner(p, cat));
+      });
+    });
+    if (!inners.length) {
+      showToast("Marque ao menos uma refeição com pacientes", "error");
+      return;
+    }
+    Tracker.log('IMPRESSAO_LOTE', { quantidade_etiquetas: inners.length });
+    closeModal("modal-lote");
+    imprimirEtiquetas(inners);
+  }
+
+  // Imprime de uma vez todas as etiquetas (refeições preenchidas) de um paciente.
+  function imprimirTodasDoPaciente(index) {
+    const p = dataPacientes[index];
+    if (!p) return;
+    const inners = [];
+    MEAL_CATEGORIES.forEach(cat => {
+      if (p[cat.field]) inners.push(buildLabelInner(p, cat));
+    });
+    if (!inners.length) {
+      showToast("Este paciente não tem refeições preenchidas", "error");
+      return;
+    }
+    Tracker.log('IMPRESSAO_PACIENTE_COMPLETO', { paciente: p.prontuario_nome, quantidade_etiquetas: inners.length });
+    imprimirEtiquetas(inners);
+  }
+
+  // === Novo dia (escolher uma data futura, ex: preparar o de amanhã) ===
+  function onNovoDiaEscolhido() {
+    const iso = document.getElementById("novo-dia-input").value; // yyyy-mm-dd
+    if (!iso) return;
+    const partes = iso.split('-');
+    const dataBR = `${partes[2]}/${partes[1]}/${partes[0]}`;
+
+    const sel = document.getElementById("date-select");
+    if (![...sel.options].some(o => o.value === dataBR)) {
+      const opt = document.createElement("option");
+      opt.value = dataBR;
+      opt.innerText = dataBR;
+      sel.appendChild(opt);
+      ordenarOpcoesData(sel);
+    }
+    sel.value = dataBR;
+    onDateChange();
+  }
+
+  // Reordena as opções do seletor de datas (mais recente primeiro).
+  function ordenarOpcoesData(sel) {
+    const opts = [...sel.options];
+    opts.sort((a, b) => {
+      const da = parseDataBR(a.value), db = parseDataBR(b.value);
+      if (da && db) return db - da;
+      if (da) return -1;
+      if (db) return 1;
+      return a.value.localeCompare(b.value);
+    });
+    const atual = sel.value;
+    sel.innerHTML = "";
+    opts.forEach(o => sel.appendChild(o));
+    sel.value = atual;
+  }
+
+  // === Chips de seleção múltipla + texto livre (cada texto digitado também vira um chip) ===
+  function parseMealValue(value) {
+    if (!value) return { chips: [] };
+    const chips = value.split('+').map(s => s.trim()).filter(Boolean);
+    return { chips };
+  }
+
+  function combineMealValue(field) {
+    return mealFormState[field].chips.join(' + ');
+  }
+
+  function toggleChip(field, item) {
+    const state = mealFormState[field];
+    const i = state.chips.indexOf(item);
+    if (i > -1) state.chips.splice(i, 1); else state.chips.push(item);
+    renderMealFields();
+  }
+
+  // Confirma o texto digitado no campo livre, transformando-o em um chip
+  // removível (igual aos itens do catálogo), e limpa o campo de digitação.
+  function confirmarTextoExtra(field) {
+    const state = mealFormState[field];
+    const texto = (state.textoDraft || '').trim();
+    if (!texto) return;
+    state.textoDraft = '';
+    if (state.chips.indexOf(texto) === -1) state.chips.push(texto);
+    renderMealFields();
+    const input = document.getElementById('f-' + field + '-texto');
+    if (input) input.focus();
+  }
+
+  function toggleMealGroup(field) {
+    const state = mealFormState[field];
+    state.collapsed = !state.collapsed;
+    renderMealFields();
+  }
+
+  const CHEVRON_SVG = '<svg class="mg-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+
+  function renderMealFields() {
+    const container = document.getElementById('meal-fields');
+    container.innerHTML = '';
+
+    MEAL_CATEGORIES.forEach(cat => {
+      const state = mealFormState[cat.field] || { chips: [], textoDraft: '' };
+      // Sempre começa fechado, mesmo com itens já selecionados (ex: ao editar um
+      // paciente com as 6 refeições preenchidas). Abrir tudo de uma vez mostra 6
+      // caixas de busca + 6 paredes de chips simultaneamente — poluição visual
+      // que o acordeão existe justamente para evitar.
+      if (state.collapsed === undefined) state.collapsed = true;
+      if (state.search === undefined) state.search = '';
+
+      const group = document.createElement('div');
+      group.className = 'meal-group' + (state.collapsed ? '' : ' open');
+
+      const header = document.createElement('div');
+      header.className = 'meal-group-header';
+      header.onclick = () => toggleMealGroup(cat.field);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'mg-label';
+      labelSpan.textContent = cat.label;
+      header.appendChild(labelSpan);
+
+      const selectedCount = state.chips.length;
+      if (selectedCount > 0) {
+        const countSpan = document.createElement('span');
+        countSpan.className = 'mg-count';
+        countSpan.textContent = selectedCount;
+        header.appendChild(countSpan);
+      }
+
+      header.insertAdjacentHTML('beforeend', CHEVRON_SVG);
+      group.appendChild(header);
+
+      if (selectedCount > 0 && state.collapsed) {
+        const summary = document.createElement('div');
+        summary.className = 'meal-group-summary';
+        summary.textContent = combineMealValue(cat.field);
+        group.appendChild(summary);
+      }
+
+      if (!state.collapsed) {
+        const body = document.createElement('div');
+        body.className = 'meal-group-body';
+
+        const itens = catalogoItens;
+        // Chips digitados manualmente (não fazem parte do catálogo padrão) ficam
+        // sempre visíveis no topo, com um "x" para remover — mesmo comportamento
+        // dos itens do catálogo, só que destacados por não terem vindo de lá.
+        const customSelecionados = state.chips.filter(c => !itens.includes(c));
+
+        if (itens.length === 0 && customSelecionados.length === 0) {
+          const vazio = document.createElement('span');
+          vazio.className = 'chip-empty';
+          vazio.textContent = 'Nenhum item cadastrado ainda. Cadastre pelo ícone de cadeado no topo da página, ou digite algo abaixo.';
+          body.appendChild(vazio);
+        } else {
+          if (itens.length > 8) {
+            const search = document.createElement('input');
+            search.type = 'text';
+            search.id = 'f-' + cat.field + '-search';
+            search.className = 'chip-search';
+            search.placeholder = 'Buscar item...';
+            search.value = state.search;
+            search.oninput = (e) => {
+              const pos = e.target.selectionStart;
+              mealFormState[cat.field].search = e.target.value;
+              renderMealFields();
+              const el = document.getElementById('f-' + cat.field + '-search');
+              if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+            };
+            body.appendChild(search);
+          }
+
+          const chipsDiv = document.createElement('div');
+          chipsDiv.className = 'chips';
+          const filtro = state.search.trim().toLowerCase();
+          const itensFiltrados = filtro ? itens.filter(item => item.toLowerCase().includes(filtro)) : itens;
+
+          customSelecionados.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'chip on chip-custom';
+            btn.title = 'Clique para remover';
+            btn.textContent = item + ' ×';
+            btn.onclick = () => toggleChip(cat.field, item);
+            chipsDiv.appendChild(btn);
+          });
+
+          if (itensFiltrados.length === 0 && customSelecionados.length === 0) {
+            const nores = document.createElement('span');
+            nores.className = 'chip-noresult';
+            nores.textContent = 'Nenhum item encontrado.';
+            chipsDiv.appendChild(nores);
+          } else {
+            itensFiltrados.forEach(item => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'chip' + (state.chips.includes(item) ? ' on' : '');
+              btn.textContent = item;
+              btn.onclick = () => toggleChip(cat.field, item);
+              chipsDiv.appendChild(btn);
+            });
+          }
+          body.appendChild(chipsDiv);
+        }
+
+        const textoRow = document.createElement('div');
+        textoRow.className = 'chip-texto-row';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = 'f-' + cat.field + '-texto';
+        input.className = 'chip-search chip-texto-extra';
+        input.placeholder = 'Digite algo e aperte Enter para adicionar';
+        input.value = state.textoDraft || '';
+        input.oninput = (e) => { mealFormState[cat.field].textoDraft = e.target.value; };
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); confirmarTextoExtra(cat.field); }
+        };
+        input.onblur = () => confirmarTextoExtra(cat.field);
+        textoRow.appendChild(input);
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'chip-texto-add';
+        addBtn.title = 'Adicionar';
+        addBtn.textContent = '+';
+        // onmousedown (em vez de onclick) dispara antes do blur do input,
+        // então o texto é confirmado mesmo com o clique tirando o foco.
+        addBtn.onmousedown = (e) => { e.preventDefault(); confirmarTextoExtra(cat.field); };
+        textoRow.appendChild(addBtn);
+
+        body.appendChild(textoRow);
+
+        group.appendChild(body);
+      }
+
+      container.appendChild(group);
+    });
+  }
+
+  // Garante que o dia exibido existe de fato na planilha antes de qualquer
+  // edição. Se estamos numa prévia herdada, pede ao servidor para criar a aba
+  // (copiando o dia anterior NAQUELE momento) e atualiza a lista com os
+  // rowNumbers reais antes de continuar.
+  function garantirDiaMaterializado(aoTerminar) {
+    if (!diaHerdadoDe || typeof google === 'undefined') {
+      aoTerminar();
+      return;
+    }
+    showToast("Preparando o dia " + currentDate + "...");
+    google.script.run.withSuccessHandler((res) => {
+      if (res && res.success) {
+        diaHerdadoDe = null;
+        renderTable(res.pacientes);
+        atualizarBannerHeranca();
+        aoTerminar();
+      } else {
+        showToast("Erro ao preparar o dia: " + ((res && res.error) || ''), "error");
+      }
+    }).withFailureHandler(() => {
+      showToast("Erro ao preparar o dia", "error");
+    }).materializarDia(currentDate, currentPerfil);
+  }
+
+  // === Modal Form (Adicionar/Editar) ===
+  function openFormModal(index = null) {
+    garantirDiaMaterializado(() => openFormModalReal(index));
+  }
+
+  function openFormModalReal(index) {
+    const form = document.getElementById("paciente-form");
+    form.reset();
+    document.getElementById("f-id").value = "";
+
+    mealFormState = {};
+    MEAL_CATEGORIES.forEach(cat => { mealFormState[cat.field] = { chips: [], textoDraft: '' }; });
+
+    // Campo de data: deixa explícito em qual dia o paciente entra. Ao adicionar,
+    // vem preenchido com o dia selecionado na tela mas pode ser trocado; ao
+    // editar, fica travado (a linha pertence à aba do dia que está aberto).
+    const fData = document.getElementById("f-data");
+    fData.value = dataBRParaISO(currentDate);
+    fData.disabled = index !== null;
+    document.getElementById("f-data-hint").textContent = index !== null
+      ? "Editando o registro do dia " + currentDate + "."
+      : "O paciente será cadastrado neste dia. Troque a data se quiser cadastrá-lo em outro dia (ex: amanhã).";
+
+    const btnAlta = document.getElementById("btn-alta");
+    if (index !== null) {
+      document.getElementById("form-title").innerText = "Editar Paciente (" + currentDate + ")";
+      const p = dataPacientes[index];
+      document.getElementById("f-id").value = p.rowNumber;
+      document.getElementById("f-nome").value = p.prontuario_nome;
+      document.getElementById("f-diag").value = p.diagnostico;
+      document.getElementById("f-dieta").value = p.dieta;
+      document.getElementById("f-obs").value = p.observacao;
+
+      MEAL_CATEGORIES.forEach(cat => {
+        mealFormState[cat.field] = parseMealValue(p[cat.field]);
+      });
+      // Botão de alta só faz sentido ao editar um paciente já salvo (tem rowNumber).
+      btnAlta.style.display = p.rowNumber ? "" : "none";
+      altaAtual = { rowNumber: p.rowNumber, nome: p.prontuario_nome };
+    } else {
+      document.getElementById("form-title").innerText = "Adicionar Paciente";
+      btnAlta.style.display = "none";
+      altaAtual = null;
+    }
+
+    renderMealFields();
+    document.getElementById("modal-form").classList.add("open");
+  }
+
+  // Dar alta = remover o paciente do dia atual (deixa de ser herdado nos próximos).
+  let altaAtual = null; // { rowNumber, nome }
+
+  function darAltaPaciente() {
+    if (!altaAtual || !altaAtual.rowNumber) return;
+    const nome = altaAtual.nome || 'este paciente';
+    if (!confirm(`Dar alta e remover ${nome} do dia ${currentDate}?\n\nEle deixará de aparecer nos próximos dias.`)) return;
+
+    const btn = document.getElementById("btn-alta");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-loading">' + SPINNER_SVG + ' Removendo...</span>';
+
+    const aoRemover = (res) => {
+      btn.disabled = false;
+      btn.innerHTML = 'Dar alta';
+      if (res && res.success) {
+        showToast("Paciente recebeu alta");
+        closeModal("modal-form");
+        onDateChange();
+      } else {
+        showToast("Erro ao dar alta: " + ((res && res.error) || ''), "error");
+      }
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoRemover).withFailureHandler(() => {
+        btn.disabled = false;
+        btn.innerHTML = 'Dar alta';
+        showToast("Erro ao dar alta", "error");
+      }).removerPaciente(currentDate, altaAtual.rowNumber, currentPerfil);
+    } else {
+      setTimeout(() => aoRemover({ success: true }), 400);
+    }
+  }
+
+  // Converte "yyyy-mm-dd" (input date) para "dd/mm/yyyy".
+  function dataISOParaBR(iso) {
+    const [ano, mes, dia] = iso.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  function salvarPacienteForm(e) {
+    e.preventDefault();
+    const btn = document.getElementById("btn-salvar");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-loading">' + SPINNER_SVG + ' Salvando...</span>';
+
+    const editando = !!document.getElementById("f-id").value;
+    // Ao editar, a linha pertence ao dia aberto; ao adicionar, vale a data do formulário.
+    const dataAlvo = editando ? currentDate : dataISOParaBR(document.getElementById("f-data").value);
+
+    const paciente = {
+      rowNumber: document.getElementById("f-id").value || null,
+      prontuario_nome: document.getElementById("f-nome").value,
+      diagnostico: document.getElementById("f-diag").value,
+      dieta: document.getElementById("f-dieta").value,
+      observacao: document.getElementById("f-obs").value
+    };
+    MEAL_CATEGORIES.forEach(cat => { paciente[cat.field] = combineMealValue(cat.field); });
+
+    if (typeof google !== 'undefined') {
+      const aoSalvar = (res) => {
+        btn.disabled = false;
+        btn.innerHTML = 'Salvar Paciente';
+        if (res.success) {
+          showToast("Paciente salvo no dia " + dataAlvo + "!");
+          closeModal("modal-form");
+          if (dataAlvo !== currentDate) {
+            // Cadastrou em outro dia: muda a tela para ele, para o usuário ver onde foi parar.
+            const sel = document.getElementById("date-select");
+            if (![...sel.options].some(o => o.value === dataAlvo)) {
+              const opt = document.createElement("option");
+              opt.value = dataAlvo;
+              opt.innerText = dataAlvo;
+              sel.appendChild(opt);
+              ordenarOpcoesData(sel);
+            }
+            sel.value = dataAlvo;
+          }
+          onDateChange(); // Recarrega a lista do dia
+        } else {
+          showToast("Erro ao salvar: " + res.error, "error");
+        }
+      };
+      const aoFalhar = (err) => {
+        btn.disabled = false;
+        btn.innerHTML = 'Salvar Paciente';
+        showToast("Erro ao salvar", "error");
+        console.error(err);
+      };
+      const salvar = () => {
+        google.script.run.withSuccessHandler(aoSalvar).withFailureHandler(aoFalhar)
+          .salvarPaciente(dataAlvo, paciente, currentPerfil);
+      };
+      if (!editando && dataAlvo !== currentDate) {
+        // Dia de destino diferente do aberto: materializa antes (herda o dia
+        // anterior naquele momento), senão a aba nasceria só com este paciente.
+        google.script.run.withSuccessHandler((res) => {
+          if (res && res.success) salvar(); else aoFalhar(res && res.error);
+        }).withFailureHandler(aoFalhar).materializarDia(dataAlvo, currentPerfil);
+      } else {
+        salvar();
+      }
+    } else {
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = 'Salvar Paciente';
+        showToast("Salvo localmente (modo Dev)!");
+        closeModal("modal-form");
+      }, 800);
+    }
+  }
+
+  // === Administração ===
+  let adminSenha = null;   // senha validada, reutilizada nas chamadas sensíveis
+  let adminAba = 'itens';  // aba ativa do painel
+
+  function abrirLoginAdmin() {
+    document.getElementById("admin-login-form").reset();
+    document.getElementById("modal-admin-login").classList.add("open");
+  }
+
+  function confirmarSenhaAdmin(e) {
+    e.preventDefault();
+    const senha = document.getElementById("f-admin-senha").value;
+    const btn = document.getElementById("btn-admin-entrar");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-loading">' + SPINNER_SVG + ' Verificando...</span>';
+
+    const aoConfirmar = (res) => {
+      btn.disabled = false;
+      btn.innerHTML = 'Entrar';
+      if (res.success) {
+        adminSenha = senha;
+        closeModal("modal-admin-login");
+        abrirPainelAdmin();
+      } else {
+        showToast("Senha incorreta", "error");
+      }
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoConfirmar).withFailureHandler(() => {
+        btn.disabled = false;
+        btn.innerHTML = 'Entrar';
+        showToast("Erro ao verificar senha", "error");
+      }).verificarSenhaAdmin(senha);
+    } else {
+      setTimeout(() => aoConfirmar({ success: senha === 'admin123' }), 400);
+    }
+  }
+
+  function abrirPainelAdmin() {
+    document.getElementById("modal-admin").classList.add("open");
+    trocarAbaAdmin(adminAba);
+  }
+
+  function trocarAbaAdmin(aba) {
+    adminAba = aba;
+    ['itens', 'dias', 'altas', 'logs', 'senha'].forEach(a => {
+      const el = document.getElementById('admin-tab-' + a);
+      if (el) el.classList.toggle('active', a === aba);
+    });
+    const body = document.getElementById("admin-body");
+    body.innerHTML = '<div class="loader">Carregando...</div>';
+    if (aba === 'itens') renderAdminBody();
+    else if (aba === 'dias') renderAdminDias();
+    else if (aba === 'altas') renderAdminAltas();
+    else if (aba === 'logs') renderAdminLogs();
+    else if (aba === 'senha') renderAdminSenha();
+  }
+
+  // --- Aba Dias: visão geral de todos os dias registrados, nos dois perfis ---
+  function renderAdminDias() {
+    const aoReceber = (res) => {
+      const body = document.getElementById("admin-body");
+      if (adminAba !== 'dias') return;
+      body.innerHTML = '';
+      if (!res || !res.success) {
+        body.innerHTML = '<p class="admin-panel-desc">Erro ao carregar: ' + escapeHtml((res && res.error) || '') + '</p>';
+        return;
+      }
+      const desc = document.createElement('p');
+      desc.className = 'admin-panel-desc';
+      desc.textContent = 'Todos os dias registrados na planilha, nos dois perfis. "Abrir" leva direto para a lista daquele dia; "Excluir" apaga a aba inteira (use para dias criados por engano).';
+      body.appendChild(desc);
+
+      if (!res.dias.length) {
+        body.insertAdjacentHTML('beforeend', '<div class="admin-empty"><p>Nenhum dia registrado ainda</p></div>');
+        return;
+      }
+
+      const dias = res.dias.slice().sort((a, b) => {
+        const da = parseDataBR(a.data), db = parseDataBR(b.data);
+        return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+      });
+
+      const tbl = document.createElement('table');
+      tbl.className = 'admin-dias-tbl';
+      tbl.innerHTML = '<thead><tr><th>Dia</th><th>Perfil</th><th>Pacientes</th><th></th></tr></thead>';
+      const tbody = document.createElement('tbody');
+      dias.forEach(d => {
+        const tr = document.createElement('tr');
+        const pill = d.perfil === 'ONCOLOGICO'
+          ? '<span class="perfil-pill onco">Oncológico</span>'
+          : '<span class="perfil-pill gestante">Gestante</span>';
+        tr.innerHTML = `<td><b>${escapeHtml(d.data)}</b></td><td>${pill}</td><td>${d.qtdPacientes}</td>`;
+        const tdAcoes = document.createElement('td');
+        tdAcoes.style.textAlign = 'right';
+        tdAcoes.style.whiteSpace = 'nowrap';
+
+        const abrirBtn = document.createElement('button');
+        abrirBtn.type = 'button';
+        abrirBtn.className = 'mini-btn';
+        abrirBtn.textContent = 'Abrir';
+        abrirBtn.onclick = () => abrirDiaDoAdmin(d.data, d.perfil);
+        tdAcoes.appendChild(abrirBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mini-btn danger';
+        delBtn.textContent = 'Excluir';
+        delBtn.style.marginLeft = '6px';
+        delBtn.onclick = () => excluirDiaAdmin(d.data, d.perfil, d.qtdPacientes);
+        tdAcoes.appendChild(delBtn);
+
+        tr.appendChild(tdAcoes);
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      body.appendChild(tbl);
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoReceber).withFailureHandler(() => aoReceber(null)).getResumoDias(adminSenha);
+    } else {
+      setTimeout(() => aoReceber({ success: true, dias: [
+        { data: '21/07/2026', perfil: 'GESTANTE', qtdPacientes: 2 },
+        { data: '21/07/2026', perfil: 'ONCOLOGICO', qtdPacientes: 1 },
+        { data: '20/07/2026', perfil: 'GESTANTE', qtdPacientes: 3 }
+      ] }), 300);
+    }
+  }
+
+  function abrirDiaDoAdmin(data, perfil) {
+    closeModal('modal-admin');
+    if (perfil !== currentPerfil) {
+      currentPerfil = perfil;
+      localStorage.setItem('cg_perfil', perfil);
+      aplicarTemaPerfil();
+      loadDates();
+      // loadDates é assíncrono; depois que as datas chegam, seleciona o dia pedido.
+      setTimeout(() => selecionarData(data), 800);
+    } else {
+      selecionarData(data);
+    }
+  }
+
+  function selecionarData(dataBR) {
+    const sel = document.getElementById("date-select");
+    if (![...sel.options].some(o => o.value === dataBR)) {
+      const opt = document.createElement("option");
+      opt.value = dataBR;
+      opt.innerText = dataBR;
+      sel.appendChild(opt);
+      ordenarOpcoesData(sel);
+    }
+    sel.value = dataBR;
+    onDateChange();
+  }
+
+  function excluirDiaAdmin(data, perfil, qtd) {
+    const perfilLabel = perfil === 'ONCOLOGICO' ? 'Oncológico' : 'Gestante';
+    if (!confirm(`Excluir o dia ${data} (${perfilLabel}) com ${qtd} paciente(s)?\n\nIsso apaga a aba inteira da planilha e NÃO pode ser desfeito.`)) return;
+
+    const aoRemover = (res) => {
+      if (res && res.success) {
+        showToast("Dia excluído");
+        renderAdminDias();
+        loadDates();
+      } else {
+        showToast("Erro ao excluir: " + ((res && res.error) || ''), "error");
+      }
+    };
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoRemover).withFailureHandler(() => aoRemover(null)).removerDia(data, perfil, adminSenha);
+    } else {
+      setTimeout(() => aoRemover({ success: true }), 300);
+    }
+  }
+
+  // --- Aba Altas: registro permanente de quem recebeu alta ---
+  function renderAdminAltas() {
+    const aoReceber = (res) => {
+      if (adminAba !== 'altas') return;
+      const body = document.getElementById("admin-body");
+      body.innerHTML = '';
+      if (!res || !res.success) {
+        body.innerHTML = '<p class="admin-panel-desc">Erro ao carregar: ' + escapeHtml((res && res.error) || '') + '</p>';
+        return;
+      }
+      const desc = document.createElement('p');
+      desc.className = 'admin-panel-desc';
+      desc.textContent = 'Registro permanente de altas: quando, quem era o paciente, de qual dia ele saiu e quem registrou. Também fica gravado na aba "ALTAS" da planilha.';
+      body.appendChild(desc);
+
+      if (!res.altas.length) {
+        body.insertAdjacentHTML('beforeend', '<div class="admin-empty"><p>Nenhuma alta registrada ainda</p></div>');
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'log-list';
+      res.altas.forEach(a => {
+        const item = document.createElement('div');
+        item.className = 'log-item';
+        item.innerHTML = `
+          <div class="log-top">
+            <span class="log-acao">${escapeHtml(a.paciente)}</span>
+            <span class="log-quando">${escapeHtml(a.dataHora)}</span>
+          </div>
+          <div class="log-det">Saiu da lista de ${escapeHtml(a.diaLista)} (${escapeHtml(a.perfil)})${a.dieta ? ' · Dieta: ' + escapeHtml(a.dieta) : ''}${a.usuario && a.usuario !== 'Desconhecido' ? ' · Por: ' + escapeHtml(a.usuario) : ''}</div>`;
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoReceber).withFailureHandler(() => aoReceber(null)).getAltas(100);
+    } else {
+      setTimeout(() => aoReceber({ success: true, altas: [
+        { dataHora: '21/07/2026 09:12', diaLista: '21/07/2026', perfil: 'Casa da Gestante', paciente: '21768 - Maria Evilene', diagnostico: 'Puérpera', dieta: 'Geral', usuario: 'enfermeira@exemplo.com' }
+      ] }), 300);
+    }
+  }
+
+  // --- Aba Histórico: log completo de ações do sistema ---
+  function renderAdminLogs() {
+    const aoReceber = (res) => {
+      if (adminAba !== 'logs') return;
+      const body = document.getElementById("admin-body");
+      body.innerHTML = '';
+      if (!res || !res.success) {
+        body.innerHTML = '<p class="admin-panel-desc">Erro ao carregar: ' + escapeHtml((res && res.error) || '') + '</p>';
+        return;
+      }
+      const desc = document.createElement('p');
+      desc.className = 'admin-panel-desc';
+      desc.textContent = 'Últimas ' + res.logs.length + ' ações registradas no sistema (mais recentes primeiro).';
+      body.appendChild(desc);
+
+      if (!res.logs.length) {
+        body.insertAdjacentHTML('beforeend', '<div class="admin-empty"><p>Nenhum evento registrado ainda</p></div>');
+        return;
+      }
+
+      const list = document.createElement('div');
+      list.className = 'log-list';
+      res.logs.forEach(l => {
+        const item = document.createElement('div');
+        item.className = 'log-item';
+        let det = l.detalhes;
+        if (det.length > 160) det = det.substring(0, 160) + '…';
+        item.innerHTML = `
+          <div class="log-top">
+            <span class="log-acao">${escapeHtml(l.acao)}${l.perfil && l.perfil !== '-' ? ' · ' + escapeHtml(l.perfil) : ''}</span>
+            <span class="log-quando">${escapeHtml(l.dataHora)}</span>
+          </div>
+          <div class="log-det">${escapeHtml(det)}${l.usuario && l.usuario !== 'Anônimo' && l.usuario !== 'Desconhecido' ? ' · ' + escapeHtml(l.usuario) : ''}</div>`;
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoReceber).withFailureHandler(() => aoReceber(null)).getLogs(adminSenha, 100);
+    } else {
+      setTimeout(() => aoReceber({ success: true, logs: [
+        { dataHora: '21/07/2026 08:30', usuario: 'dev@local', acao: 'PACIENTE_ADICIONADO', perfil: 'GESTANTE', detalhes: '{"dataStr":"21/07/2026"}' }
+      ] }), 300);
+    }
+  }
+
+  // --- Aba Senha: troca da senha de administração ---
+  function renderAdminSenha() {
+    const body = document.getElementById("admin-body");
+    body.innerHTML = `
+      <p class="admin-panel-desc">Troque a senha de acesso a esta área de administração. A nova senha vale imediatamente para todos.</p>
+      <div class="field">
+        <label>Senha atual</label>
+        <input type="password" id="f-senha-atual" autocomplete="current-password">
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Nova senha</label>
+          <input type="password" id="f-senha-nova" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label>Repetir nova senha</label>
+          <input type="password" id="f-senha-nova2" autocomplete="new-password">
+        </div>
+      </div>
+      <button type="button" class="btn primary" id="btn-trocar-senha" onclick="trocarSenhaAdmin()">Alterar senha</button>`;
+  }
+
+  function trocarSenhaAdmin() {
+    const atual = document.getElementById('f-senha-atual').value;
+    const nova = document.getElementById('f-senha-nova').value;
+    const nova2 = document.getElementById('f-senha-nova2').value;
+    if (!nova || nova.length < 4) { showToast('A nova senha precisa ter pelo menos 4 caracteres', 'error'); return; }
+    if (nova !== nova2) { showToast('As novas senhas não conferem', 'error'); return; }
+
+    const btn = document.getElementById('btn-trocar-senha');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-loading">' + SPINNER_SVG + ' Alterando...</span>';
+
+    const aoTrocar = (res) => {
+      btn.disabled = false;
+      btn.innerHTML = 'Alterar senha';
+      if (res && res.success) {
+        adminSenha = nova;
+        showToast('Senha alterada com sucesso');
+        renderAdminSenha();
+      } else {
+        showToast('Erro: ' + ((res && res.error) || 'não foi possível alterar'), 'error');
+      }
+    };
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoTrocar).withFailureHandler(() => aoTrocar(null)).alterarSenhaAdmin(atual, nova);
+    } else {
+      setTimeout(() => aoTrocar({ success: atual === 'admin123' }), 300);
+    }
+  }
+
+  // --- Aba Itens de Dieta (catálogo) ---
+  function renderAdminBody() {
+    const body = document.getElementById("admin-body");
+    body.innerHTML = '';
+
+    const desc = document.createElement('p');
+    desc.className = 'admin-panel-desc';
+    desc.textContent = 'Esses itens ficam disponíveis para seleção rápida em todas as refeições (Desjejum, Colação, Almoço, Lanche, Jantar e Ceia), para os dois perfis.';
+    body.appendChild(desc);
+
+    const addDiv = document.createElement('div');
+    addDiv.className = 'admin-add';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Novo item de dieta...';
+    input.id = 'admin-input-item';
+    input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); adicionarItemAdmin(); } };
+    addDiv.appendChild(input);
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn primary';
+    addBtn.textContent = '+ Adicionar';
+    addBtn.onclick = () => adicionarItemAdmin();
+    addDiv.appendChild(addBtn);
+
+    body.appendChild(addDiv);
+
+    if (catalogoItens.length === 0) {
+      const vazio = document.createElement('div');
+      vazio.className = 'admin-empty';
+      vazio.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v2h6V3"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="13" y2="18"/></svg><p>Nenhum item cadastrado ainda</p>';
+      body.appendChild(vazio);
+      return;
+    }
+
+    const count = document.createElement('div');
+    count.className = 'admin-count';
+    count.textContent = catalogoItens.length + (catalogoItens.length === 1 ? ' item cadastrado' : ' itens cadastrados');
+    body.appendChild(count);
+
+    const tagsDiv = document.createElement('div');
+    tagsDiv.className = 'admin-tags';
+    catalogoItens.forEach(item => {
+      const tag = document.createElement('span');
+      tag.className = 'admin-tag';
+      const txt = document.createElement('span');
+      txt.textContent = item;
+      tag.appendChild(txt);
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.title = 'Remover';
+      rm.onclick = () => removerItemAdmin(item);
+      tag.appendChild(rm);
+      tagsDiv.appendChild(tag);
+    });
+    body.appendChild(tagsDiv);
+  }
+
+  function adicionarItemAdmin() {
+    const input = document.getElementById('admin-input-item');
+    const item = input.value.trim();
+    if (!item) return;
+
+    const aoSalvar = (res) => {
+      if (res.success) {
+        catalogoItens.push(item);
+        renderAdminBody();
+        showToast("Item adicionado");
+      } else {
+        showToast("Erro ao adicionar: " + res.error, "error");
+      }
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoSalvar).withFailureHandler(() => {
+        showToast("Erro ao adicionar item", "error");
+      }).adicionarItemDieta(item);
+    } else {
+      setTimeout(() => aoSalvar({ success: true }), 300);
+    }
+  }
+
+  function removerItemAdmin(item) {
+    const aoRemover = (res) => {
+      if (res.success) {
+        catalogoItens = catalogoItens.filter(i => i !== item);
+        renderAdminBody();
+        showToast("Item removido");
+      } else {
+        showToast("Erro ao remover: " + res.error, "error");
+      }
+    };
+
+    if (typeof google !== 'undefined') {
+      google.script.run.withSuccessHandler(aoRemover).withFailureHandler(() => {
+        showToast("Erro ao remover item", "error");
+      }).removerItemDieta(item);
+    } else {
+      setTimeout(() => aoRemover({ success: true }), 300);
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  // --- Função para Imprimir o Mapa da Copeira ---
+  function imprimirMapa() {
+    if (!dataPacientes || dataPacientes.length === 0) {
+      showToast('Não há pacientes para imprimir no mapa.', 'error');
+      return;
+    }
+
+    const mapContainer = document.getElementById('mapa-print-container');
+    const headerTitle = currentPerfil === 'GESTANTE' ? 'CASA DA GESTANTE' : 'SETOR ONCOLÓGICO';
+    const isOnco = currentPerfil === 'ONCOLOGICO';
+    const dataAtual = document.getElementById('date-select').value || getDataAtual();
+    
+    // Gerar o HTML da tabela
+    let html = `
+      <div class="mapa-header">
+        <span></span>
+        <span class="mapa-header-title">${headerTitle}</span>
+        <span class="mapa-header-date">DATA: ${dataAtual}</span>
+      </div>
+      <table class="mapa-table ${isOnco ? 'mapa-table-onco' : ''}">
+        <thead>
+          <tr>
+            <th style="width: 2%;">Nº</th>
+            <th style="width: 12%;">Prontuário / Paciente</th>
+            <th style="width: 7%;">Diagnóstico</th>
+            <th style="width: 7%;">Dieta</th>
+            <th style="width: 10%;">DESJEJUM - 6h</th>
+            <th style="width: 10%;">COLAÇÃO - 9h</th>
+            <th style="width: 10%;">ALMOÇO - 12h</th>
+            <th style="width: 10%;">LANCHE - 15h</th>
+            <th style="width: 10%;">JANTAR - 18h</th>
+            <th style="width: 10%;">CEIA - 21h</th>
+            <th style="width: 12%;">OBSERVAÇÃO</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    dataPacientes.forEach((p, index) => {
+      // Helper para formatar a refeição (garante que não quebre se vier como string)
+      const formatMeal = (meal) => {
+        if (!meal) return '';
+        if (Array.isArray(meal)) return meal.join('<br/>');
+        return String(meal);
+      };
+
+      const desj = formatMeal(p.desjejum);
+      const col = formatMeal(p.colacao);
+      const alm = formatMeal(p.almoco);
+      const lan = formatMeal(p.lanche);
+      const jan = formatMeal(p.jantar);
+      const cei = formatMeal(p.ceia);
+      const obs = escapeHtml(p.observacao || '');
+
+      html += `
+        <tr>
+          <td>${index + 1}</td>
+          <td style="font-weight:bold;">${escapeHtml(p.prontuario_nome || '')}</td>
+          <td>${escapeHtml(p.diagnostico || '')}</td>
+          <td style="color:${isOnco ? '#0a5a46' : '#99194a'}; font-weight:bold;">${escapeHtml(p.dieta || '')}</td>
+          <td>${desj}</td>
+          <td>${col}</td>
+          <td>${alm}</td>
+          <td>${lan}</td>
+          <td>${jan}</td>
+          <td>${cei}</td>
+          <td style="font-size: 9px;">${obs}</td>
+        </tr>
+      `;
+    });
+
+    html += `
+        </tbody>
+      </table>
+    `;
+
+    const janela = window.open('', '_blank');
+    if (!janela) {
+      showToast("Permita pop-ups no navegador para imprimir o mapa", "error");
+      return;
+    }
+
+    const estiloMapa = `
+      @page { size: A4 landscape; margin: 15mm; }
+      * { box-sizing: border-box; }
+      body { 
+        font-family: 'Inter', -apple-system, sans-serif; 
+        color: #222; 
+        background: #fff; 
+        margin: 0; 
+        padding: 0;
+        -webkit-print-color-adjust: exact !important; 
+        print-color-adjust: exact !important; 
+      }
+      .mapa-header { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: flex-end; 
+        margin-bottom: 15px; 
+        border-bottom: 2px solid #ddd; 
+        padding-bottom: 10px; 
+      }
+      .mapa-header > div:first-child, .mapa-header > div:last-child {
+        font-size: 13px;
+        color: #555;
+        font-weight: 600;
+      }
+      .mapa-header-title { 
+        text-align: center; 
+        flex: 1; 
+        font-size: 18px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .mapa-table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        font-size: 10px; 
+      }
+      .mapa-table th, .mapa-table td { 
+        border: 1px solid #ddd; 
+        padding: 6px 8px; 
+        text-align: left; 
+        vertical-align: top; 
+      }
+      .mapa-table th { 
+        background-color: #f5f5f5; 
+        color: #333;
+        font-weight: 700; 
+        text-transform: uppercase; 
+        font-size: 10px; 
+      }
+      .mapa-table-onco th { border-top: 3px solid #0e7a5f; }
+      .mapa-table:not(.mapa-table-onco) th { border-top: 3px solid #c2255c; }
+      .mapa-table tbody tr:nth-child(even) { background-color: #fafafa; }
+    `;
+
+    janela.document.write(`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><title>Mapa de Refeições</title>
+<style>${estiloMapa}</style>
+</head><body>${html}</body></html>`);
+    janela.document.close();
+
+    setTimeout(() => { 
+      janela.focus(); 
+      janela.print(); 
+      if(typeof SoundUX !== 'undefined') SoundUX.print();
+    }, 500);
+    janela.onafterprint = () => janela.close();
+  }
+
+  // --- Função para Baixar Planilha (Excel - XLSX) ---
+  function baixarPlanilhaMapa() {
+    if (!dataPacientes || dataPacientes.length === 0) {
+      showToast("Nenhum paciente carregado nesta data", "error");
+      return;
+    }
+    
+    const rows = [];
+    rows.push(['Nº', 'Prontuário / Paciente', 'Diagnóstico', 'Dieta', 'Desjejum (6h)', 'Colação (9h)', 'Almoço (12h)', 'Lanche (15h)', 'Jantar (18h)', 'Ceia (21h)', 'Observação']);
+    
+    dataPacientes.forEach((p, index) => {
+      const formatMeal = (meal) => {
+        if (!meal) return '';
+        if (Array.isArray(meal)) return meal.join(' + ');
+        return String(meal).replace(/\n/g, ' + ');
+      };
+
+      rows.push([
+        index + 1,
+        p.prontuario_nome || '',
+        p.diagnostico || '',
+        p.dieta || '',
+        formatMeal(p.desjejum),
+        formatMeal(p.colacao),
+        formatMeal(p.almoco),
+        formatMeal(p.lanche),
+        formatMeal(p.jantar),
+        formatMeal(p.ceia),
+        p.observacao || ''
+      ]);
+    });
+
+    const worksheet = XLSX.utils.aoa_to_sheet(rows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Mapa");
+    
+    // Auto-ajustar largura das colunas
+    const maxWidths = rows.reduce((acc, row) => {
+      row.forEach((cell, i) => {
+        const len = cell ? String(cell).length : 0;
+        acc[i] = Math.max(acc[i] || 10, len);
+      });
+      return acc;
+    }, []);
+    worksheet['!cols'] = maxWidths.map(w => ({ wch: w + 2 }));
+
+    const dataStr = currentDate.replace(/\//g, '-');
+    XLSX.writeFile(workbook, `Mapa_Refeicoes_${dataStr}.xlsx`);
+    showToast("Planilha Excel gerada com sucesso!");
+  }
+</script>
+
+<div id="mapa-print-container" style="display:none;"></div>
+
+
+<!-- Personal Brand Component -->
+<script>
+(function() {
+  if (document.getElementById('lukyam-watermark-btn')) return;
+
+  var style = document.createElement('style');
+  style.innerHTML = `.lukyam-watermark-btn{position:fixed;bottom:16px;right:16px;background:rgba(15,23,42,0.25);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,0.08);color:rgba(248,250,252,0.35);padding:6px 12px;border-radius:20px;font-size:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:500;cursor:pointer;z-index:999998;box-shadow:0 4px 12px rgba(0,0,0,0.05);display:flex;align-items:center;gap:6px;transition:all 0.3s ease;}.lukyam-watermark-btn:hover{background:rgba(15,23,42,0.85);transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.2);border-color:rgba(255,255,255,0.25);color:#f8fafc;}.lukyam-watermark-btn svg{width:14px;height:14px;fill:rgba(96,165,250,0.9);transition:all 0.3s ease;}.lukyam-watermark-btn:hover svg{fill:#60a5fa;}.lukyam-watermark-modal{display:block;visibility:hidden;opacity:0;position:fixed;bottom:60px;right:16px;width:320px;max-width:calc(100vw - 32px);background:#ffffff;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.15),0 0 0 1px rgba(0,0,0,0.05);z-index:999999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:20px;transform:translateY(12px) scale(0.98);transition:all 0.25s cubic-bezier(0.16,1,0.3,1);pointer-events:none;box-sizing:border-box;}.lukyam-watermark-modal.show{visibility:visible;opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}.lukyam-watermark-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}.lukyam-watermark-title{margin:0;font-size:16px;font-weight:600;color:#0f172a;}.lukyam-watermark-close{background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:#94a3b8;padding:4px;margin:-4px -4px 0 0;border-radius:4px;transition:color 0.15s,background 0.15s;}.lukyam-watermark-close:hover{color:#0f172a;background:#f1f5f9;}.lukyam-watermark-desc{margin:0 0 16px 0;font-size:13px;color:#475569;line-height:1.5;}.lukyam-watermark-links{display:flex;flex-direction:column;gap:8px;}.lukyam-watermark-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#0f172a;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.15s;box-sizing:border-box;cursor:pointer;width:100%;font-family:inherit;}.lukyam-watermark-link:hover{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a;}.lukyam-watermark-link svg{width:14px;height:14px;fill:currentColor;}@media (max-width:480px){.lukyam-watermark-btn{bottom:12px;right:12px;padding:6px 10px;font-size:11px;}.lukyam-watermark-modal{bottom:50px;right:12px;max-width:calc(100vw - 24px);padding:16px;}}@media (prefers-color-scheme:dark){.lukyam-watermark-modal{background:#1e293b;box-shadow:0 12px 32px rgba(0,0,0,0.4),0 0 0 1px rgba(255,255,255,0.1);}.lukyam-watermark-title{color:#f8fafc;}.lukyam-watermark-desc{color:#94a3b8;}.lukyam-watermark-close:hover{background:#334155;color:#f8fafc;}.lukyam-watermark-link{background:#0f172a;border-color:#334155;color:#e2e8f0;}.lukyam-watermark-link:hover{background:#1e293b;border-color:#475569;color:#f8fafc;}}`;
+  document.head.appendChild(style);
+
+  var svgCode = '<svg viewBox="0 0 640 512"><path d="M392.8 1.2c-17-4.9-34.7 5-39.6 22l-128 448c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l128-448c4.9-17-5-34.7-22-39.6zm80.6 120.1c-12.5 12.5-12.5 32.8 0 45.3L562.7 256l-89.4 89.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l112-112c12.5-12.5 12.5-32.8 0-45.3l-112-112c-12.5-12.5-32.8-12.5-45.3 0zm-306.7 0c-12.5-12.5-32.8-12.5-45.3 0l-112 112c-12.5 12.5-12.5 32.8 0 45.3l112 112c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256l89.4-89.4c12.5-12.5 12.5-32.8 0-45.3z"/></svg>';
+  var svgGithub = '<svg viewBox="0 0 496 512"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3 .3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5 .3-6.2 2.3zm44.2-1.7c-2.9 .7-4.9 2.6-4.6 4.9 .3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3 .7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3 .3 2.9 2.3 3.9 1.6 1 3.6 .7 4.3-.7 .7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3 .7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3 .7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>';
+  var svgEnv = '<svg viewBox="0 0 512 512"><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4L236.8 313.6c11.4 8.5 27 8.5 38.4 0L492.8 150.4c12.1-9.1 19.2-23.3 19.2-38.4c0-26.5-21.5-48-48-48L48 64zM0 176L0 384c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-208L294.4 339.2c-22.8 17.1-54 17.1-76.8 0L0 176z"/></svg>';
+  
+  var container = document.createElement('div');
+  container.innerHTML = `
+    <button class="lukyam-watermark-btn" id="lukyam-watermark-btn" aria-label="Sobre o desenvolvedor" title="Sobre o desenvolvedor">
+      ${svgCode} Lukyam
+    </button>
+    <div id="lukyam-watermark-modal" class="lukyam-watermark-modal" role="dialog" aria-modal="true">
+      <div class="lukyam-watermark-header">
+        <h4 class="lukyam-watermark-title">Desenvolvedor</h4>
+        <button id="lukyam-watermark-close" class="lukyam-watermark-close" aria-label="Fechar">&times;</button>
+      </div>
+      <p class="lukyam-watermark-desc">
+        <strong>Lukyam Madeira</strong><br>
+        Desenvolvedor de software focado em resolver problemas reais com soluções limpas e práticas.
+      </p>
+      <div class="lukyam-watermark-links">
+        <a href="https://github.com/Lukyammm" target="_blank" rel="noopener" class="lukyam-watermark-link">
+          ${svgGithub} GitHub
+        </a>
+        <button id="lukyam-copy-email" class="lukyam-watermark-link">
+          ${svgEnv} lukyam.madeira@gmail.com
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(container);
+
+  var btn = document.getElementById('lukyam-watermark-btn');
+  var modal = document.getElementById('lukyam-watermark-modal');
+  var closeBtn = document.getElementById('lukyam-watermark-close');
+  var copyEmailBtn = document.getElementById('lukyam-copy-email');
+
+  function toggleModal(e) {
+    e.stopPropagation();
+    modal.classList.toggle('show');
+    if (modal.classList.contains('show')) {
+      btn.style.background = 'rgba(15, 23, 42, 0.85)';
+      btn.style.color = '#f8fafc';
+    } else {
+      btn.style.background = '';
+      btn.style.color = '';
+    }
+  }
+
+  function closeModal() {
+    modal.classList.remove('show');
+    btn.style.background = '';
+    btn.style.color = '';
+  }
+
+  btn.addEventListener('click', toggleModal);
+  closeBtn.addEventListener('click', closeModal);
+
+  document.addEventListener('click', function(e) {
+    if (modal.classList.contains('show') && !modal.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      closeModal();
+    }
+  });
+
+  if (copyEmailBtn) {
+    copyEmailBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var email = 'lukyam.madeira@gmail.com';
+      
+      function showSuccess() {
+        var originalHtml = copyEmailBtn.innerHTML;
+        copyEmailBtn.innerHTML = '<svg viewBox="0 0 448 512" style="width:14px;height:14px;fill:#10b981;"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg> Copiado!';
+        setTimeout(function() {
+          copyEmailBtn.innerHTML = originalHtml;
+        }, 2000);
+      }
+      
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(email).then(showSuccess);
+      } else {
+        var textArea = document.createElement("textarea");
+        textArea.value = email;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          showSuccess();
+        } catch (err) {
+          console.error('Erro ao copiar email', err);
+        }
+        textArea.remove();
+      }
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

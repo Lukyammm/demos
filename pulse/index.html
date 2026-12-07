@@ -1,0 +1,2092 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <base target="_top">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <title>Pulse • WebApp</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --card2:#f0f4ff;
+      --text:#0f172a;
+      --muted:#4b5563;
+      --line:#e5e7eb;
+      --accent:#0a84ff;
+      --ok:#0f9f8e;
+      --warn:#c57a00;
+      --bad:#d91f11;
+      --shadow: 0 18px 48px rgba(15, 23, 42, .12);
+      --radius: 18px;
+      --radius2: 14px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    *{box-sizing:border-box;}
+    html{-webkit-text-size-adjust:100%; width:100%;}
+    body{
+      margin:0;
+      min-height:100vh;
+      background: radial-gradient(1200px 780px at 10% 0%, rgba(10,132,255,.08), transparent 60%),
+                  radial-gradient(1000px 820px at 90% 0%, rgba(15,159,142,.08), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      font-family:var(--font);
+      letter-spacing:.1px;
+      font-size:16px;
+      line-height:1.6;
+      padding:0 16px 24px;
+      max-width:100%;
+    }
+    .topLoginBar{
+      position:sticky;
+      top:0; left:0; right:0;
+      margin:0 -16px 10px;
+      padding:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:12px;
+      background:linear-gradient(120deg, rgba(255,255,255,.95), rgba(240,244,255,.96));
+      border-bottom:1px solid rgba(10,132,255,.12);
+      box-shadow:0 14px 32px rgba(15,23,42,.12);
+      z-index:20;
+      backdrop-filter: blur(12px);
+    }
+    .topLoginBrand{display:flex; align-items:center; gap:10px; font-weight:800; color:#0b254a; letter-spacing:-0.2px;}
+    .topLoginBrand .dot{box-shadow:0 10px 26px rgba(10,132,255,.25);}
+    .topLoginActions{display:none; align-items:center; gap:10px;}
+    .topLoginBtn{
+      width:100%;
+      padding:13px 16px;
+      border-radius:14px;
+      border:1px solid rgba(10,132,255,.2);
+      background:linear-gradient(135deg, #0a84ff, #0f9f8e);
+      color:#ffffff;
+      font-weight:800;
+      letter-spacing:0.1px;
+      box-shadow:0 16px 36px rgba(10,132,255,.25);
+      cursor:pointer;
+      transition:.15s transform, .15s box-shadow, .15s opacity;
+    }
+    .topLoginBtn:hover{transform:translateY(-1px); box-shadow:0 20px 44px rgba(10,132,255,.28);}
+    .topLoginBtn:disabled{opacity:.6; cursor:not-allowed; transform:none; box-shadow:none;}
+    .gate{
+      min-height:calc(100vh - 120px);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px 0 40px;
+    }
+    .gateCard{
+      width:100%;
+      max-width:520px;
+      background:rgba(255,255,255,.92);
+      border:1px solid rgba(10,132,255,.16);
+      border-radius:26px;
+      padding:26px 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      align-items:stretch;
+    }
+    .gateBrand{display:flex; align-items:center; gap:12px; justify-content:center; text-align:center;}
+    .gateTitle{font-weight:800; font-size:22px; letter-spacing:-0.3px;}
+    .gateSubtitle{color:var(--muted); font-size:14px;}
+    .gateIntro{display:flex; flex-direction:column; gap:8px; text-align:center; padding:10px 8px;}
+    .gateIntro h1{margin:0; font-size:24px; letter-spacing:-0.4px;}
+    .gateIntro p{margin:0; color:var(--muted); font-size:14px;}
+    .gateAction{display:flex; flex-direction:column; gap:14px; padding:14px; border:1px dashed rgba(10,132,255,.35); border-radius:18px; background:rgba(10,132,255,.05);}
+    .gateAction .gateLabel{font-size:16px; font-weight:800; color:#0b254a; text-align:center;}
+    .gateAction .gateHint{font-size:13px; color:var(--muted); text-align:center;}
+    .gateState{display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(145deg, rgba(10,132,255,.08), rgba(255,255,255,.96)); box-shadow:0 10px 34px rgba(10,132,255,.12);}
+    .gateLabel{font-weight:700; font-size:14px; color:#0b254a;}
+    .gateHint{color:var(--muted); font-size:13px;}
+    .gatePulse{width:38px; height:38px; border-radius:50%; border:2px solid rgba(10,132,255,.15); display:grid; place-items:center; position:relative; overflow:hidden;}
+    .gatePulse::after{content:""; position:absolute; inset:4px; border-radius:50%; border:2px solid #0a84ff; opacity:.4; animation:pulse 1.6s infinite ease-in-out;}
+    @keyframes pulse{0%{transform:scale(.9); opacity:.6;}50%{transform:scale(1.05); opacity:1;}100%{transform:scale(.9); opacity:.4;}}
+    .dot{width:14px; height:14px; border-radius:50%; background:linear-gradient(145deg, #0a84ff, #0f9f8e); box-shadow:0 8px 18px rgba(10,132,255,.25);}
+    .gateError{border:1px solid rgba(217,31,17,.25); background:rgba(217,31,17,.08); padding:14px; border-radius:18px; display:flex; flex-direction:column; gap:8px;}
+    .gateBadge{display:inline-flex; align-items:center; gap:8px; font-size:12px; color:#7c1212; font-weight:800;}
+    .wrap{max-width:1180px;margin:0 auto;padding:0 16px 32px; box-sizing:border-box;}
+    .topbar{
+      display:flex; gap:14px; align-items:center; justify-content:space-between;
+      padding:16px 18px; border:1px solid var(--line); background:rgba(255,255,255,.9);
+      border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter: blur(8px);
+      position:sticky; top:14px; z-index:10; margin-top:18px;
+    }
+    .brand{display:flex; flex-direction:column; gap:2px;}
+    .brand b{font-size:17px;}
+    .brand span{font-size:13px;color:var(--muted)}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 12px; border:1px solid var(--line); border-radius:999px;
+      background:#f9fafb; color:var(--muted); font-size:12px; font-weight:600;
+    }
+    .row{display:flex; gap:14px; align-items:center; flex-wrap:wrap;}
+    .row.stackMobile{width:100%; flex-direction:column; align-items:stretch;}
+    .btn{
+      appearance:none; border:1px solid var(--line); color:var(--text);
+      background:#f8fafc;
+      padding:12px 15px; border-radius:14px; cursor:pointer;
+      transition:.15s transform, .15s background, .15s border, .15s box-shadow;
+      font-weight:800; font-size:15px;
+      box-shadow:0 10px 24px rgba(15,23,42,.08);
+      width:100%;
+      text-align:center;
+    }
+    .btn:hover{transform: translateY(-1px); background:#eef2ff;}
+    .btn.primary{border-color:rgba(10,132,255,.2); background:linear-gradient(120deg, rgba(10,132,255,.16), rgba(10,132,255,.10)); color:#0a3d91;}
+    .btn.ok{border-color:rgba(15,159,142,.25); background:linear-gradient(120deg, rgba(15,159,142,.16), rgba(15,159,142,.10)); color:#0b675d;}
+    .btn.bad{border-color:rgba(217,31,17,.25); background:linear-gradient(120deg, rgba(217,31,17,.14), rgba(217,31,17,.08)); color:#7c1212;}
+    .btn.ghost{background:transparent; box-shadow:none;}
+    .btn.teal{border-color:rgba(15,159,142,.32); background:linear-gradient(135deg, #17c1a3, #0a8f83); color:white;}
+    .btn.glass{background:rgba(255,255,255,.6); border-color:rgba(255,255,255,.8); box-shadow:none;}
+    .btn:disabled{opacity:.6; cursor:not-allowed; transform:none;}
+
+    .grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:14px;
+    }
+    .filtersCard{border:1px dashed rgba(10,132,255,.18); background:linear-gradient(160deg, rgba(240,244,255,.75), #ffffff);}
+    .listHeader{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;}
+    .listHeaderActions{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+    .drawerWrap{position:fixed; inset:0; pointer-events:none; z-index:30;}
+    .drawerOverlay{position:absolute; inset:0; background:rgba(15,23,42,.35); opacity:0; transition:.2s opacity;}
+    .drawer{position:absolute; top:0; right:-100%; width:100%; max-width:520px; height:100%; background:#ffffff; border-left:1px solid var(--line); box-shadow:-12px 0 32px rgba(15,23,42,.18); border-radius:20px 0 0 20px; padding:20px 20px 26px; display:flex; flex-direction:column; gap:16px; transition:.25s transform, .25s right; transform:translateX(0);}
+    .drawer.open{right:0; pointer-events:auto;}
+    .drawerWrap.open{pointer-events:auto;}
+    .drawerWrap.open .drawerOverlay{opacity:1;}
+    .drawerHeader{display:flex; justify-content:space-between; gap:12px; align-items:flex-start;}
+    .drawerTitle{display:flex; flex-direction:column; gap:6px;}
+    .drawerTitle h3{margin:0; font-size:20px; letter-spacing:-0.3px;}
+    .drawerTitle p{margin:0; color:var(--muted); font-size:13px;}
+    .drawerBody{flex:1; overflow:auto; padding-right:4px;}
+    .fieldRow{display:grid; grid-template-columns: 1fr; gap:10px;}
+    .emptyState{border:1px dashed rgba(10,132,255,.25); border-radius:16px; padding:18px; background:rgba(10,132,255,.04); text-align:center; display:flex; flex-direction:column; gap:8px; align-items:center;}
+    .emptyState b{font-size:16px; color:#0b254a;}
+    .emptyState p{margin:0; color:var(--muted);}
+    .card{
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      background: #ffffff;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:16px 18px; border-bottom:1px solid var(--line);
+      display:flex; justify-content:space-between; align-items:center;
+      background:linear-gradient(120deg, rgba(10,132,255,.08), rgba(255,255,255,1));
+    }
+    .card .hd b{font-size:15px;}
+    .card .bd{padding:16px 18px;}
+    .muted{color:var(--muted)}
+    .hr{height:1px; background:var(--line); margin:14px 0;}
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:7px 10px; border-radius:999px;
+      border:1px solid var(--line); background:#f8fafc;
+      font-size:12px; color:var(--muted); font-weight:700;
+    }
+    .tag.new{border-color:rgba(255,209,102,.45); color:var(--warn); background:rgba(255,209,102,.16);}
+    .tag.ok{border-color:rgba(15,159,142,.35); color:var(--ok); background:rgba(15,159,142,.14);}
+    .tag.bad{border-color:rgba(217,31,17,.30); color:var(--bad); background:rgba(217,31,17,.12);}
+
+    .field{display:flex; flex-direction:column; gap:8px; margin-bottom:12px;}
+    label{font-size:13px; color:var(--muted); font-weight:600;}
+    input, select, textarea{
+      background: #f8fafc;
+      border:1px solid var(--line);
+      color:var(--text);
+      padding:12px 14px;
+      border-radius:12px;
+      outline:none;
+      font-size:14px;
+    }
+    textarea{min-height:90px; resize:vertical;}
+    input::placeholder{color:rgba(107,114,128,.7);}
+
+    .heroWrap{background:linear-gradient(160deg, rgba(255,255,255,.92), rgba(240,244,255,.96)); border-bottom:1px solid var(--line); box-shadow:0 18px 44px rgba(15,23,42,.06);}
+    .hero{max-width:1180px; margin:0 auto; padding:22px 16px 18px; display:flex; flex-direction:column; gap:18px; box-sizing:border-box;}
+    .hero .nav{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+    .hero .nav .logo{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-0.3px; font-size:18px; color:#0b254a;}
+    .hero .nav .hint{font-size:13px; color:var(--muted);}
+    .heroCard{display:flex; flex-direction:column; gap:18px; align-items:flex-start; background: #ffffff; border:1px solid var(--line); border-radius:22px; padding:20px; box-shadow: var(--shadow);}
+    .eyebrow{display:inline-flex; align-items:center; gap:8px; font-size:13px; color:#0b675d; font-weight:700; background:rgba(15,159,142,.12); border:1px solid rgba(15,159,142,.22); padding:6px 10px; border-radius:999px;}
+    .hero h1{margin:6px 0; font-size:28px; letter-spacing:-0.6px; color:#0f172a;}
+    .hero p{margin:0; color:var(--muted); font-size:15px;}
+    .ctaRow{display:flex; gap:12px; align-items:center; margin-top:14px;}
+    .ctaNote{color:var(--muted); font-size:13px;}
+    .loginCard{background:var(--card2); border:1px solid rgba(10,132,255,.18); border-radius:18px; padding:18px; box-shadow:0 10px 34px rgba(10,132,255,.12); display:flex; flex-direction:column; gap:10px;}
+    .loginCard b{font-size:15px; color:#0b254a;}
+    .loginCard span{font-size:13px; color:var(--muted);}
+
+    .list{display:flex; flex-direction:column; gap:10px;}
+    .ticket{
+      border:1px solid var(--line);
+      border-radius:var(--radius2);
+      background: #f8fafc;
+      padding:12px 12px;
+      cursor:pointer;
+      transition:.12s transform, .12s background, .12s border, .12s box-shadow;
+    }
+    .ticket:hover{transform: translateY(-1px); background: #ffffff; box-shadow:0 10px 24px rgba(15,23,42,.08);}
+    .ticket.active{border-color:rgba(10,132,255,.45); background:rgba(10,132,255,.08); box-shadow:0 12px 28px rgba(10,132,255,.12);}
+    .ticket .t1{display:flex; justify-content:space-between; gap:10px; align-items:flex-start;}
+    .ticket b{font-size:14px;}
+    .ticket .sub{font-size:13px;color:var(--muted); margin-top:4px;}
+    .ticket .mini{font-size:12px;color:rgba(75,85,99,.95); margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;}
+    .badge{
+      display:inline-flex; align-items:center; justify-content:center;
+      min-width:18px; height:18px; padding:0 6px;
+      border-radius:999px;
+      background: rgba(10,132,255,.14);
+      border:1px solid rgba(10,132,255,.35);
+      color:#0a3d91;
+      font-size:11px;
+      font-weight:800;
+    }
+
+    .detailGrid{display:grid; grid-template-columns: 1fr; gap:14px;}
+    .kpis{display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px;}
+    .kpi{
+      border:1px solid var(--line);
+      border-radius:14px;
+      background:#f8fafc;
+      padding:12px;
+    }
+    .kpi .v{font-size:18px; font-weight:800; margin-top:6px;}
+    .kpi .k{font-size:12px; color:var(--muted);}
+
+    .toast{
+      position: fixed; right: 14px; bottom: 14px; z-index: 9999;
+      display:flex; flex-direction:column; gap:10px;
+      max-width: 360px;
+    }
+    .toast .item{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.96);
+      box-shadow: var(--shadow);
+      padding: 12px 12px;
+      backdrop-filter: blur(10px);
+    }
+    .toast .item b{font-size:14px;}
+    .toast .item div{font-size:12px;color:var(--muted);margin-top:6px;}
+    .spin{display:inline-block; width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:var(--accent); animation: sp .8s linear infinite;}
+    @keyframes sp { to { transform: rotate(360deg);} }
+
+    .timeline{display:flex; flex-direction:column; gap:10px;}
+    .ev{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      background:#f8fafc;
+    }
+    .ev .h{display:flex; justify-content:space-between; gap:10px; align-items:center;}
+    .ev .h b{font-size:12px;}
+    .ev .h span{font-size:11px;color:var(--muted);}
+    .ev pre{
+      margin:8px 0 0 0;
+      font-size:11px;
+      color:rgba(167,175,189,.95);
+      white-space:pre-wrap;
+      word-break:break-word;
+    }
+
+    .tabs{display:flex; gap:8px; flex-wrap:wrap;}
+    .tab{
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:#f8fafc;
+      font-size:12px;
+      cursor:pointer;
+      color:var(--muted);
+      font-weight:700;
+    }
+    .tab.active{border-color:rgba(10,132,255,.45); color:var(--text); background:rgba(10,132,255,.12);}
+
+    .mobileNav{display:none; gap:8px;}
+    .mobileNav .tab{flex:1; text-align:center;}
+
+    @media (min-width: 768px){
+      body{padding:72px 24px 32px; font-size:15px;}
+      .topLoginBar{position:fixed; margin:0; padding:12px 18px; justify-content:space-between;}
+      .topLoginActions{display:flex;}
+      .topLoginBtn{width:auto;}
+      .gate{padding:32px 16px; min-height:calc(100vh - 64px);}
+      .gateCard{padding:30px 26px;}
+      .gateBrand{justify-content:flex-start; text-align:left;}
+      .gateIntro{text-align:left; align-items:flex-start;}
+      .row.stackMobile{flex-direction:row; align-items:center; width:auto;}
+      .btn{width:auto; text-align:left; font-size:14px; padding:11px 14px; border-radius:12px; font-weight:700;}
+      .heroCard{display:grid; grid-template-columns:1fr 320px; align-items:center; padding:22px;}
+      .hero{padding:26px 24px 18px;}
+      .wrap{padding:0 24px 32px;}
+      .fieldRow{grid-template-columns: repeat(2, minmax(0,1fr));}
+    }
+    @media (min-width: 980px){
+      .detailGrid{grid-template-columns: 1fr 320px;}
+      .topbar{position:sticky; top:14px; flex-direction:row; align-items:center;}
+      .drawer{width:min(520px, 40vw);}
+    }
+    @media (max-width: 767px){
+      body{font-size:16px; padding-bottom:94px;}
+      .wrap{padding:0 14px 90px;}
+      .grid{gap:10px;}
+      .card{border-radius:16px;}
+      .tabs{display:none;}
+      .mobileNav{display:flex; position:fixed; left:14px; right:14px; bottom:14px; background:#f8fafc; padding:6px; border-radius:16px; box-shadow:0 12px 28px rgba(15,23,42,.14); z-index:20;}
+      .topbar{background:rgba(255,255,255,.9); border-radius:16px; position:static;}
+      .detailGrid{gap:10px;}
+      #mobileDrawerSpacer{height:72px;}
+      .topbar .row{width:100%; justify-content:flex-start;}
+      .btn{font-size:16px; padding:13px 16px;}
+      input, select, textarea{font-size:16px;}
+      .gateIntro h1{font-size:26px;}
+      .gateTitle{font-size:24px;}
+    }
+    @media (max-width: 540px){
+      .gateCard{padding:22px;}
+      .gateState, .gateError, .gateAction{padding:12px;}
+      .topbar{top:0; position:sticky; border-radius:12px; box-shadow:0 12px 28px rgba(15,23,42,.16);}
+      .topbar .row{gap:8px;}
+      .card .bd{padding:14px;}
+      .card .hd{padding:14px;}
+      .ticket{padding:14px;}
+      .mobileNav{gap:6px;}
+    }
+    input, select, textarea{width:100%; box-sizing:border-box;}
+  </style>
+
+<script>
+(function() {
+  const minsAgo = (m) => new Date(Date.now() - m * 60000).toISOString();
+  const STATUS = {
+    ABERTO: 'ABERTO',
+    RECEBIDO: 'RECEBIDO_PELA_RECEPCAO',
+    PRODUCAO: 'EM_PRODUCAO',
+    ENVIADO: 'ENVIADO_A_CAMINHO',
+    ENTREGUE: 'ENTREGUE_DEIXADO',
+    CONFIRMADO: 'RECEBIDO_PELA_ASSISTENCIA',
+    ENCERRADO: 'ENCERRADO',
+    CANCELADO: 'CANCELADO'
+  };
+  const OPEN_STATUSES = [STATUS.ABERTO, STATUS.RECEBIDO, STATUS.PRODUCAO, STATUS.ENVIADO, STATUS.ENTREGUE, STATUS.CONFIRMADO];
+
+  const DB = {
+    config: {
+      SLA_TOTAL_MIN: '30',
+      SLA_RECEPCAO_MIN: '5',
+      SLA_ENVIAR_MIN: '15',
+      POLL_MS_RECEPCAO: '4000',
+      SOUND_ENABLED_DEFAULT: 'true'
+    },
+    users: [
+      { email: 'admin.demo@hospitalmodelo.exemplo', senha: 'demo', nome: 'Administrador Demo', perfil: 'ADM', setor: 'GLOBAL', ativo: true, updated_at: minsAgo(1200), updated_by: 'system' },
+      { email: 'recepcao@hospitalmodelo.exemplo', senha: 'demo', nome: 'Recepção Central', perfil: 'RECEPCAO', setor: 'GLOBAL', ativo: true, updated_at: minsAgo(900), updated_by: 'admin' },
+      { email: 'assistencia@hospitalmodelo.exemplo', senha: 'demo', nome: 'Assistência Clínica', perfil: 'ASSISTENCIA', setor: 'CLINICA', ativo: true, updated_at: minsAgo(600), updated_by: 'admin' },
+      { email: 'pediatria@hospitalmodelo.exemplo', senha: 'demo', nome: 'Enfermagem Pediatria', perfil: 'ASSISTENCIA', setor: 'PEDIATRIA', ativo: true, updated_at: minsAgo(500), updated_by: 'admin' }
+    ],
+    sessions: {},
+    tickets: [
+      { ticketId: 'PLS-1001', status_atual: STATUS.ABERTO, paciente_nome: 'João Lucas Ferreira', prontuario: '882104', leito: '204-A', nascimento: '1984-05-12', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'CLINICA', recepcao_responsavel: '', criado_em: minsAgo(4), recebido_em: '', em_producao_em: '', enviado_em: '', entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(4), last_updated_por: 'assistencia@hospitalmodelo.exemplo' },
+      { ticketId: 'PLS-1002', status_atual: STATUS.ABERTO, paciente_nome: 'Helena Martins Souza', prontuario: '882119', leito: 'PED-03', nascimento: '2022-09-18', crianca: true, mae_nome: 'Camila Martins Souza', solicitante_email: 'pediatria@hospitalmodelo.exemplo', solicitante_nome: 'Enfermagem Pediatria', setor: 'PEDIATRIA', recepcao_responsavel: '', criado_em: minsAgo(7), recebido_em: '', em_producao_em: '', enviado_em: '', entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(7), last_updated_por: 'pediatria@hospitalmodelo.exemplo' },
+      { ticketId: 'PLS-1003', status_atual: STATUS.RECEBIDO, paciente_nome: 'Antônio José Barbosa', prontuario: '881940', leito: 'CTI-08', nascimento: '1962-11-03', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'CTI', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(14), recebido_em: minsAgo(11), em_producao_em: '', enviado_em: '', entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(11), last_updated_por: 'recepcao@hospitalmodelo.exemplo' },
+      { ticketId: 'PLS-1004', status_atual: STATUS.PRODUCAO, paciente_nome: 'Rafael Nogueira Lima', prontuario: '881892', leito: 'VAS-12', nascimento: '1975-02-27', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'VASCULAR', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(19), recebido_em: minsAgo(16), em_producao_em: minsAgo(12), enviado_em: '', entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(12), last_updated_por: 'recepcao@hospitalmodelo.exemplo' },
+      { ticketId: 'PLS-1005', status_atual: STATUS.ENVIADO, paciente_nome: 'Beatriz Oliveira Dias', prontuario: '881815', leito: 'EMG-02', nascimento: '1995-07-30', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'EMERGENCIA', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(25), recebido_em: minsAgo(22), em_producao_em: minsAgo(18), enviado_em: minsAgo(9), entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(9), last_updated_por: 'recepcao@hospitalmodelo.exemplo' },
+      { ticketId: 'PLS-1006', status_atual: STATUS.ENTREGUE, paciente_nome: 'Miguel Castro Pinto', prontuario: '881770', leito: 'PED-09', nascimento: '2020-04-14', crianca: true, mae_nome: 'Larissa Castro Pinto', solicitante_email: 'pediatria@hospitalmodelo.exemplo', solicitante_nome: 'Enfermagem Pediatria', setor: 'PEDIATRIA', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(32), recebido_em: minsAgo(29), em_producao_em: minsAgo(24), enviado_em: minsAgo(17), entregue_em: minsAgo(8), confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(8), last_updated_por: 'recepcao@hospitalmodelo.exemplo' },
+      { ticketId: 'PLS-1007', status_atual: STATUS.ENCERRADO, paciente_nome: 'Maria das Dores Alves', prontuario: '881601', leito: '305-B', nascimento: '1958-08-09', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'CLINICA', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(95), recebido_em: minsAgo(92), em_producao_em: minsAgo(87), enviado_em: minsAgo(82), entregue_em: minsAgo(75), confirmado_em: minsAgo(73), encerrado_em: minsAgo(73), cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(73), last_updated_por: 'system@auto' },
+      { ticketId: 'PLS-1008', status_atual: STATUS.ENCERRADO, paciente_nome: 'Pedro Henrique Gomes', prontuario: '881544', leito: 'CTI-04', nascimento: '1979-12-19', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'CTI', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(140), recebido_em: minsAgo(137), em_producao_em: minsAgo(131), enviado_em: minsAgo(126), entregue_em: minsAgo(119), confirmado_em: minsAgo(117), encerrado_em: minsAgo(117), cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(117), last_updated_por: 'system@auto' },
+      { ticketId: 'PLS-1009', status_atual: STATUS.ENCERRADO, paciente_nome: 'Sofia Mendes Ribeiro', prontuario: '881490', leito: 'PED-01', nascimento: '2024-01-25', crianca: true, mae_nome: 'Juliana Mendes Ribeiro', solicitante_email: 'pediatria@hospitalmodelo.exemplo', solicitante_nome: 'Enfermagem Pediatria', setor: 'PEDIATRIA', recepcao_responsavel: 'recepcao@hospitalmodelo.exemplo', criado_em: minsAgo(210), recebido_em: minsAgo(206), em_producao_em: minsAgo(201), enviado_em: minsAgo(195), entregue_em: minsAgo(188), confirmado_em: minsAgo(186), encerrado_em: minsAgo(186), cancelado_em: '', cancelado_motivo: '', last_updated_em: minsAgo(186), last_updated_por: 'system@auto' },
+      { ticketId: 'PLS-1010', status_atual: STATUS.CANCELADO, paciente_nome: 'Marcos Vinícius Rocha', prontuario: '881430', leito: '101-B', nascimento: '1991-06-11', crianca: false, mae_nome: '', solicitante_email: 'assistencia@hospitalmodelo.exemplo', solicitante_nome: 'Assistência Clínica', setor: 'CLINICA', recepcao_responsavel: '', criado_em: minsAgo(160), recebido_em: '', em_producao_em: '', enviado_em: '', entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: minsAgo(155), cancelado_motivo: 'Solicitação duplicada', last_updated_em: minsAgo(155), last_updated_por: 'assistencia@hospitalmodelo.exemplo' }
+    ],
+    logs: [
+      { logId: 'L1', ticketId: 'PLS-1001', acao: 'CREATE', de_status: '', para_status: STATUS.ABERTO, usuario_email: 'assistencia@hospitalmodelo.exemplo', timestamp: minsAgo(4), detalhes_json: '{}' },
+      { logId: 'L2', ticketId: 'PLS-1003', acao: 'STATUS_CHANGE', de_status: STATUS.ABERTO, para_status: STATUS.RECEBIDO, usuario_email: 'recepcao@hospitalmodelo.exemplo', timestamp: minsAgo(11), detalhes_json: '{}' },
+      { logId: 'L3', ticketId: 'PLS-1007', acao: 'STATUS_CHANGE', de_status: STATUS.ABERTO, para_status: STATUS.RECEBIDO, usuario_email: 'recepcao@hospitalmodelo.exemplo', timestamp: minsAgo(92), detalhes_json: '{}' },
+      { logId: 'L4', ticketId: 'PLS-1007', acao: 'AUTO_CLOSE', de_status: STATUS.CONFIRMADO, para_status: STATUS.ENCERRADO, usuario_email: 'system@auto', timestamp: minsAgo(73), detalhes_json: '{}' }
+    ]
+  };
+
+  function makeSession(user) {
+    const token = 'demo-tok-' + Math.random().toString(16).slice(2, 10);
+    const me = { email: user.email, nome: user.nome, perfil: user.perfil, setor: user.setor, ativo: !!user.ativo };
+    DB.sessions[token] = me;
+    return { token, me, profile: me.perfil, setor: me.setor, now: new Date().toISOString() };
+  }
+
+  function getCtx(token) {
+    const me = DB.sessions[token];
+    if (!me) throw new Error('Sessão expirada na demonstração.');
+    return { me };
+  }
+
+  function filterTickets(filters, ctx) {
+    filters = filters || {};
+    let out = DB.tickets.filter(t => ctx.me.perfil === 'ADM' || ctx.me.perfil === 'RECEPCAO' || t.setor === ctx.me.setor);
+    if (filters.status) out = out.filter(t => t.status_atual === filters.status);
+    if (filters.setor) out = out.filter(t => t.setor === filters.setor);
+    if (filters.prontuario) out = out.filter(t => String(t.prontuario).toLowerCase().includes(String(filters.prontuario).toLowerCase()));
+    if (filters.leito) out = out.filter(t => String(t.leito).toLowerCase().includes(String(filters.leito).toLowerCase()));
+    if (filters.crianca === true || filters.crianca === 'true' || filters.crianca === 'sim') out = out.filter(t => !!t.crianca);
+    if (filters.crianca === false || filters.crianca === 'false' || filters.crianca === 'nao') out = out.filter(t => !t.crianca);
+    return out.slice().sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em));
+  }
+
+  const wrap = (fn) => {
+    try { return { ok: true, data: fn() }; }
+    catch (e) { return { ok: false, error: e.message || String(e) }; }
+  };
+
+  const impl = {
+    apiLoginSession() {
+      return wrap(() => makeSession(DB.users[0]));
+    },
+    apiGuestAccess() {
+      return wrap(() => makeSession({ email: 'assistencia@hospitalmodelo.exemplo', nome: 'Assistência Geral', perfil: 'ASSISTENCIA', setor: 'CLINICA', ativo: true }));
+    },
+    apiLogin(email, senha) {
+      return wrap(() => {
+        const u = DB.users.find(x => x.email === String(email || '').trim().toLowerCase());
+        if (!u) throw new Error('Usuário não encontrado.');
+        return makeSession(u);
+      });
+    },
+    apiGetMe(token) {
+      return wrap(() => {
+        const ctx = getCtx(token);
+        return { me: ctx.me, profile: ctx.me.perfil, setor: ctx.me.setor, now: new Date().toISOString() };
+      });
+    },
+    apiListTickets(token, filters) {
+      return wrap(() => ({ tickets: filterTickets(filters, getCtx(token)) }));
+    },
+    apiGetTicket(token, ticketId) {
+      return wrap(() => {
+        getCtx(token);
+        const ticket = DB.tickets.find(t => t.ticketId === ticketId);
+        if (!ticket) throw new Error('Ticket não encontrado.');
+        const logs = DB.logs.filter(l => l.ticketId === ticketId);
+        return { ticket, logs };
+      });
+    },
+    apiCreateTicket(token, payload) {
+      return wrap(() => {
+        const ctx = getCtx(token);
+        const now = new Date().toISOString();
+        const id = 'PLS-' + (1000 + DB.tickets.length + 1);
+        const rec = {
+          ticketId: id,
+          status_atual: STATUS.ABERTO,
+          paciente_nome: payload.paciente_nome,
+          prontuario: payload.prontuario,
+          leito: payload.leito,
+          nascimento: payload.nascimento,
+          crianca: !!payload.crianca,
+          mae_nome: payload.crianca ? (payload.mae_nome || '') : '',
+          solicitante_email: ctx.me.email,
+          solicitante_nome: ctx.me.nome,
+          setor: ctx.me.setor === 'GLOBAL' ? 'CLINICA' : ctx.me.setor,
+          recepcao_responsavel: '',
+          criado_em: now,
+          recebido_em: '', em_producao_em: '', enviado_em: '', entregue_em: '', confirmado_em: '', encerrado_em: '', cancelado_em: '', cancelado_motivo: '',
+          last_updated_em: now, last_updated_por: ctx.me.email
+        };
+        DB.tickets.unshift(rec);
+        DB.logs.push({ logId: 'L-' + Date.now(), ticketId: id, acao: 'CREATE', de_status: '', para_status: STATUS.ABERTO, usuario_email: ctx.me.email, timestamp: now, detalhes_json: '{}' });
+        return { ticketId: id };
+      });
+    },
+    apiUpdateStatus(token, ticketId, toStatus, extra) {
+      return wrap(() => {
+        const ctx = getCtx(token);
+        const t = DB.tickets.find(x => x.ticketId === ticketId);
+        if (!t) throw new Error('Ticket não encontrado.');
+        const from = t.status_atual;
+        const now = new Date().toISOString();
+        t.status_atual = toStatus;
+        t.last_updated_em = now;
+        t.last_updated_por = ctx.me.email;
+        DB.logs.push({ logId: 'L-' + Date.now(), ticketId, acao: 'STATUS_CHANGE', de_status: from, para_status: toStatus, usuario_email: ctx.me.email, timestamp: now, detalhes_json: JSON.stringify(extra || {}) });
+        if (toStatus === STATUS.CONFIRMADO) {
+          t.confirmado_em = now;
+          t.status_atual = STATUS.ENCERRADO;
+          t.encerrado_em = now;
+          DB.logs.push({ logId: 'L-' + (Date.now() + 1), ticketId, acao: 'AUTO_CLOSE', de_status: STATUS.CONFIRMADO, para_status: STATUS.ENCERRADO, usuario_email: 'system@auto', timestamp: now, detalhes_json: '{}' });
+        }
+        return { ok: true, updated: { from, to: t.status_atual } };
+      });
+    },
+    apiCancelTicket(token, ticketId, motivo) {
+      return wrap(() => {
+        const ctx = getCtx(token);
+        const t = DB.tickets.find(x => x.ticketId === ticketId);
+        if (!t) throw new Error('Ticket não encontrado.');
+        const now = new Date().toISOString();
+        const from = t.status_atual;
+        t.status_atual = STATUS.CANCELADO;
+        t.cancelado_em = now;
+        t.cancelado_motivo = motivo;
+        t.last_updated_em = now;
+        t.last_updated_por = ctx.me.email;
+        DB.logs.push({ logId: 'L-' + Date.now(), ticketId, acao: 'CANCEL', de_status: from, para_status: STATUS.CANCELADO, usuario_email: ctx.me.email, timestamp: now, detalhes_json: JSON.stringify({ motivo }) });
+        return { ok: true };
+      });
+    },
+    apiDashboard(token, filters) {
+      return wrap(() => {
+        const ctx = getCtx(token);
+        const tickets = filterTickets(filters, ctx);
+        const byStatus = {};
+        Object.values(STATUS).forEach(s => { byStatus[s] = 0; });
+        const setorCount = {};
+        const hourCount = Array.from({ length: 24 }, () => 0);
+        const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+        const cancelByReason = {};
+        const dRec = [], dEnv = [], dEnc = [];
+        let slaRecOk = 0, slaEnvOk = 0, slaTotOk = 0;
+
+        tickets.forEach(t => {
+          byStatus[t.status_atual] = (byStatus[t.status_atual] || 0) + 1;
+          setorCount[t.setor || 'GERAL'] = (setorCount[t.setor || 'GERAL'] || 0) + 1;
+          const dc = new Date(t.criado_em);
+          if (!isNaN(dc)) {
+            hourCount[dc.getHours()]++;
+            heat[dc.getDay()][dc.getHours()]++;
+          }
+          if (t.status_atual === STATUS.CANCELADO) {
+            const m = t.cancelado_motivo || 'SEM_MOTIVO';
+            cancelByReason[m] = (cancelByReason[m] || 0) + 1;
+          }
+          if (t.criado_em && t.recebido_em) {
+            const m = (new Date(t.recebido_em) - new Date(t.criado_em)) / 60000;
+            dRec.push(m); if (m <= 5) slaRecOk++;
+          }
+          if (t.criado_em && t.enviado_em) {
+            const m = (new Date(t.enviado_em) - new Date(t.criado_em)) / 60000;
+            dEnv.push(m); if (m <= 15) slaEnvOk++;
+          }
+          if (t.criado_em && t.encerrado_em) {
+            const m = (new Date(t.encerrado_em) - new Date(t.criado_em)) / 60000;
+            dEnc.push(m); if (m <= 30) slaTotOk++;
+          }
+        });
+
+        const avg = a => a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 100) / 100 : 0;
+        const pct = (ok, n) => n ? Math.round((ok / n) * 1000) / 10 : 0;
+        const children = tickets.filter(t => !!t.crianca).length;
+        const now = Date.now();
+        const aging = tickets.filter(t => OPEN_STATUSES.includes(t.status_atual)).map(t => ({
+          ticketId: t.ticketId, setor: t.setor, status: t.status_atual,
+          minutos: Math.max(0, Math.floor((now - new Date(t.criado_em).getTime()) / 60000)),
+          paciente_nome: t.paciente_nome, leito: t.leito
+        }));
+
+        return {
+          kpis: {
+            totals: { total: tickets.length, openNow: aging.length, children, adults: tickets.length - children },
+            avgTimes: { toRecepcaoMin: avg(dRec), toEnviarMin: avg(dEnv), toEncerrarMin: avg(dEnc) },
+            sla: {
+              slaTotalMin: 30, slaRecepcaoMin: 5, slaEnviarMin: 15,
+              totalPct: pct(slaTotOk, dEnc.length),
+              recepcaoPct: pct(slaRecOk, dRec.length),
+              enviarPct: pct(slaEnvOk, dEnv.length),
+              n: { totalOk: slaTotOk, totalN: dEnc.length, recepcaoOk: slaRecOk, recepcaoN: dRec.length, enviarOk: slaEnvOk, enviarN: dEnv.length }
+            },
+            charts: {
+              byStatus,
+              topSetores: Object.keys(setorCount).map(k => ({ setor: k, total: setorCount[k] })).sort((a, b) => b.total - a.total),
+              hourCount,
+              heat,
+              cancelReasons: Object.keys(cancelByReason).map(k => ({ motivo: k, total: cancelByReason[k] })),
+              topRecepcionistas: [{ email: 'recepcao@hospitalmodelo.exemplo', acoes: 14 }],
+              funnel: Object.keys(byStatus).map(k => ({ status: k, total: byStatus[k] }))
+            },
+            aging
+          }
+        };
+      });
+    },
+    apiListUsers(token) { return wrap(() => { getCtx(token); return { users: DB.users.slice() }; }); },
+    apiUpsertUser(token, userObj) {
+      return wrap(() => {
+        getCtx(token);
+        const idx = DB.users.findIndex(u => u.email === userObj.email);
+        const rec = { ...userObj, updated_at: new Date().toISOString(), updated_by: 'admin.demo@hospitalmodelo.exemplo' };
+        if (idx >= 0) DB.users[idx] = rec; else DB.users.push(rec);
+        return { ok: true };
+      });
+    },
+    apiConfigGet(token) { return wrap(() => { getCtx(token); return { config: { ...DB.config } }; }); },
+    apiConfigSet(token, k, v) { return wrap(() => { getCtx(token); DB.config[k] = String(v); return { ok: true }; }); },
+    apiExportCsv(token, filters) {
+      return wrap(() => {
+        const rows = filterTickets(filters, getCtx(token));
+        const headers = ['ticketId', 'status_atual', 'paciente_nome', 'prontuario', 'leito', 'setor', 'criado_em'];
+        const csv = [headers.join(',')].concat(rows.map(r => headers.map(h => JSON.stringify(r[h] ?? '')).join(','))).join('\n');
+        return { filename: 'pulse-demo.csv', csv };
+      });
+    }
+  };
+
+  function makeRunner() {
+    let onOk = null, onErr = null;
+    const proxy = new Proxy({}, {
+      get(_, prop) {
+        if (prop === 'withSuccessHandler') return (fn) => { onOk = fn; return proxy; };
+        if (prop === 'withFailureHandler') return (fn) => { onErr = fn; return proxy; };
+        if (prop === 'withUserObject') return () => proxy;
+        return (...args) => {
+          setTimeout(() => {
+            try {
+              const fn = impl[prop];
+              if (!fn) throw new Error('Método não simulado: ' + String(prop));
+              const res = fn(...args);
+              if (onOk) onOk(res);
+            } catch (e) {
+              if (onErr) onErr(e);
+              else console.error(e);
+            }
+          }, 20);
+        };
+      }
+    });
+    return proxy;
+  }
+
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  Object.defineProperty(window.google.script, 'run', {
+    get() { return makeRunner(); },
+    configurable: true
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      if (typeof window.loginAdmin === 'function') {
+        window.loginAdmin();
+      }
+    }, 60);
+  });
+})();
+</script>
+</head>
+
+<body>
+
+<div id="demo-catalog-bar" style="position:relative;z-index:999990;background:#0f172a;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;line-height:1.4;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #334155;">
+  <span><strong>Modo demonstração</strong>: ambiente público no navegador com dados 100% fictícios. | Solicitação de Pulseiras e Fila Assistencial (Pulse)</span>
+  <a href="../" style="color:#93c5fd;text-decoration:none;font-weight:600;white-space:nowrap;">Voltar ao catálogo</a>
+</div>
+
+
+  <div class="topLoginBar">
+    <div class="topLoginBrand"><div class="dot"></div><div>Pulse</div></div>
+    <div class="topLoginActions">
+      <button class="topLoginBtn" id="btnAssistTop">Acesso Assistência</button>
+      <button class="topLoginBtn" style="background:linear-gradient(135deg,#0b254a,#0a84ff);" id="btnTopLogin">Área do Administrador</button>
+    </div>
+  </div>
+  <div id="gate" class="gate">
+    <div class="gateCard">
+      <div class="gateBrand">
+        <div class="dot"></div>
+        <div>
+          <div class="gateTitle">Pulse</div>
+          <div class="gateSubtitle">Acesso seguro e perfilado</div>
+        </div>
+      </div>
+      <div class="gateIntro">
+        <span class="eyebrow">Acesso Seguro</span>
+        <h1>Acesso Seguro</h1>
+        <p>Escolha como deseja entrar e siga para a área correta.</p>
+      </div>
+      <div id="gateAction" class="gateAction">
+        <div class="gateLabel">Acesso Assistência</div>
+        <div class="gateHint" id="assistHint">Acesso geral para assistência, sem e-mail ou senha.</div>
+        <div class="row stackMobile">
+          <button class="btn primary" id="btnAssist">Entrar na Assistência</button>
+          <button class="btn" id="btnAdminArea">Área do Administrador</button>
+        </div>
+        <div class="loginCard" id="adminLogin" style="display:none">
+          <b>Área do Administrador</b>
+          <span>Use sua conta Google cadastrada no USERS e clique para entrar.</span>
+          <div class="row stackMobile"><button class="btn primary" id="btnAccess">Área do Administrador</button></div>
+        </div>
+      </div>
+      <div id="gateState" class="gateState">
+        <div class="gatePulse"></div>
+        <div>
+          <div class="gateLabel">Validando sessão...</div>
+          <div class="gateHint">Aguarde, o sistema só carrega após autenticar.</div>
+        </div>
+      </div>
+      <div id="gateError" class="gateError" style="display:none">
+        <div class="gateBadge">Acesso bloqueado</div>
+        <div class="gateHint" id="gateErrorMsg">Sua conta não possui permissão.</div>
+        <button class="btn primary" id="btnRetry">Tentar novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap" id="appWrap" style="display:none">
+    <div class="topbar">
+      <div class="brand">
+        <b>Pulse <span class="muted">v1.0.0</span></b>
+        <span id="meLine" class="muted">Carregando perfil...</span>
+      </div>
+
+      <div class="row">
+        <span class="pill" id="netPill"><span class="spin"></span> <span id="netTxt">Conectando...</span></span>
+        <span class="pill">Novos: <span class="badge" id="newBadge">0</span></span>
+        <button class="btn ghost" id="btnAudio">Habilitar áudio</button>
+        <button class="btn ghost" id="btnTestSound">Testar som</button>
+        <button class="btn ghost" id="btnMute">Silenciar</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- FILTROS / AÇÕES -->
+      <div class="card filtersCard">
+        <div class="hd">
+          <b id="leftTitle">Tickets</b>
+          <span class="tag" id="roleTag">—</span>
+        </div>
+        <div class="bd">
+          <div class="tabs" id="tabs"></div>
+          <div class="mobileNav" id="mobileNav"></div>
+          <div class="hr"></div>
+
+          <div class="field">
+            <label>Busca (prontuário / leito)</label>
+            <input id="q" placeholder="ex: 12345 ou 600.2" />
+          </div>
+
+          <div class="field">
+            <label>Status</label>
+            <select id="fStatus">
+              <option value="">Todos</option>
+              <option value="ABERTO">ABERTO</option>
+              <option value="RECEBIDO_PELA_RECEPCAO">RECEBIDO PELA RECEPÇÃO</option>
+              <option value="EM_PRODUCAO">EM PRODUÇÃO</option>
+              <option value="ENVIADO_A_CAMINHO">ENVIADO / A CAMINHO</option>
+              <option value="ENTREGUE_DEIXADO">ENTREGUE / DEIXADO</option>
+              <option value="RECEBIDO_PELA_ASSISTENCIA">RECEBIDO PELA ASSISTÊNCIA</option>
+              <option value="ENCERRADO">ENCERRADO</option>
+              <option value="CANCELADO">CANCELADO</option>
+            </select>
+          </div>
+
+          <div class="field" id="admFilters" style="display:none">
+            <label>Setor (ADM)</label>
+            <input id="fSetor" placeholder="ex: VASCULAR" />
+          </div>
+
+          <div class="field">
+            <label>Criança</label>
+            <select id="fCrianca">
+              <option value="">Todos</option>
+              <option value="true">Sim</option>
+              <option value="false">Não</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Período (criação)</label>
+            <div style="display:flex;gap:10px;">
+              <input id="fFrom" type="date" style="flex:1" />
+              <input id="fTo" type="date" style="flex:1" />
+            </div>
+          </div>
+
+          <div class="row">
+            <button class="btn primary" id="btnApplyFilters">Aplicar</button>
+            <button class="btn ghost" id="btnClearFilters">Limpar</button>
+          </div>
+
+          <!-- ADM: gestão -->
+          <div id="admBox" style="display:none">
+            <div class="hr"></div>
+            <b style="font-size:13px;">Admin</b>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn" id="btnOpenUsers">Usuários</button>
+              <button class="btn" id="btnOpenDashboard">Dashboard</button>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn" id="btnExportCsv">Exportar CSV</button>
+            </div>
+          </div>
+
+          <!-- RECEPCAO: kiosk -->
+          <div id="recepBox" style="display:none">
+            <div class="hr"></div>
+            <b style="font-size:13px;">Recepção</b>
+            <div class="row" style="margin-top:10px;">
+              <span class="tag new">Kiosk: <span id="kioskState">ON</span></span>
+              <span class="tag">Poll: <span id="pollMs">—</span>ms</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LISTA / DETALHES -->
+      <div class="card">
+        <div class="hd listHeader">
+          <div class="row" style="gap:10px; align-items:center;">
+            <b id="rightTitle">Lista</b>
+            <span class="tag" id="updTag"><span class="spin"></span> <span id="updTxt">Carregando...</span></span>
+          </div>
+          <div class="listHeaderActions">
+            <button class="btn primary" id="btnRefresh">Atualizar</button>
+            <button class="btn teal" id="btnOpenCreate" style="display:none;">➕ Nova solicitação</button>
+          </div>
+        </div>
+        <div class="bd">
+
+          <div id="listView">
+            <div class="list" id="ticketList"></div>
+          </div>
+
+          <div id="detailView" style="display:none">
+            <div class="detailGrid">
+              <div>
+                <div class="row" style="justify-content:space-between; align-items:flex-start;">
+                  <div>
+                    <b id="dTitle" style="font-size:16px;">Ticket</b>
+                    <div class="sub muted" id="dSub"></div>
+                  </div>
+                  <div class="row">
+                    <span class="tag" id="dStatus">—</span>
+                    <button class="btn ghost" id="btnBack">Voltar</button>
+                  </div>
+                </div>
+
+                <div class="hr"></div>
+
+                <div class="row" style="flex-wrap:wrap;" id="actionRow"></div>
+
+                <div class="hr"></div>
+
+                <b style="font-size:13px;">Timeline / Auditoria</b>
+                <div style="height:10px"></div>
+                <div class="timeline" id="timeline"></div>
+              </div>
+
+              <div>
+                <b style="font-size:13px;">Detalhes</b>
+                <div style="height:10px"></div>
+
+                <div class="kpi">
+                  <div class="k">Paciente</div>
+                  <div class="v" style="font-size:14px" id="iPaciente">—</div>
+                  <div class="hr"></div>
+                  <div class="k">Prontuário</div>
+                  <div class="v" style="font-size:14px" id="iPront">—</div>
+                  <div class="hr"></div>
+                  <div class="k">Leito</div>
+                  <div class="v" style="font-size:14px" id="iLeito">—</div>
+                  <div class="hr"></div>
+                  <div class="k">Nascimento</div>
+                  <div class="v" style="font-size:14px" id="iNasc">—</div>
+                  <div class="hr"></div>
+                  <div class="k">Criança</div>
+                  <div class="v" style="font-size:14px" id="iCrianca">—</div>
+                  <div id="maeBlock" style="display:none">
+                    <div class="hr"></div>
+                    <div class="k">Mãe</div>
+                    <div class="v" style="font-size:14px" id="iMae">—</div>
+                  </div>
+                </div>
+
+                <div class="hr"></div>
+
+                <div class="field">
+                  <label>Cancelar (motivo obrigatório)</label>
+                  <textarea id="cancelReason" placeholder="Descreva o motivo..."></textarea>
+                </div>
+                <button class="btn bad" id="btnCancel">Cancelar ticket</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- DASHBOARD -->
+          <div id="dashView" style="display:none">
+            <div class="row" style="justify-content:space-between; align-items:flex-start;">
+              <div>
+                <b style="font-size:16px;">Dashboard</b>
+                <div class="muted" style="font-size:12px;">KPIs + gráficos (filtrados pelo que seu perfil pode ver).</div>
+              </div>
+              <button class="btn ghost" id="btnCloseDash">Fechar</button>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="kpis">
+              <div class="kpi"><div class="k">Total</div><div class="v" id="kTotal">—</div></div>
+              <div class="kpi"><div class="k">Abertos agora</div><div class="v" id="kOpen">—</div></div>
+              <div class="kpi"><div class="k">SLA total (%)</div><div class="v" id="kSla">—</div></div>
+              <div class="kpi"><div class="k">Média até Encerrar (min)</div><div class="v" id="kAvgClose">—</div></div>
+            </div>
+
+            <div class="hr"></div>
+
+            <div style="display:grid;grid-template-columns: 1fr 1fr; gap:14px;">
+              <div class="card" style="box-shadow:none;">
+                <div class="hd"><b>Funil por status</b><span class="muted" style="font-size:12px;">contagem</span></div>
+                <div class="bd"><canvas id="chStatus"></canvas></div>
+              </div>
+              <div class="card" style="box-shadow:none;">
+                <div class="hd"><b>Pico por hora</b><span class="muted" style="font-size:12px;">criação</span></div>
+                <div class="bd"><canvas id="chHour"></canvas></div>
+              </div>
+            </div>
+
+            <div style="height:14px"></div>
+
+            <div style="display:grid;grid-template-columns: 1fr 1fr; gap:14px;">
+              <div class="card" style="box-shadow:none;">
+                <div class="hd"><b>Top setores</b><span class="muted" style="font-size:12px;">top 10</span></div>
+                <div class="bd"><canvas id="chSetor"></canvas></div>
+              </div>
+              <div class="card" style="box-shadow:none;">
+                <div class="hd"><b>Cancelamentos</b><span class="muted" style="font-size:12px;">motivos</span></div>
+                <div class="bd"><canvas id="chCancel"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- USERS -->
+          <div id="usersView" style="display:none">
+            <div class="row" style="justify-content:space-between; align-items:flex-start;">
+              <div>
+                <b style="font-size:16px;">Usuários</b>
+                <div class="muted" style="font-size:12px;">Gerenciar USERS (ADM).</div>
+              </div>
+              <button class="btn ghost" id="btnCloseUsers">Fechar</button>
+            </div>
+
+            <div class="hr"></div>
+
+                <div class="card" style="box-shadow:none;">
+              <div class="hd"><b>Novo / Editar</b><span class="muted" style="font-size:12px;">upsert</span></div>
+              <div class="bd">
+                <div style="display:grid;grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="field"><label>Email</label><input id="uEmail" placeholder="email@dominio.com" /></div>
+                  <div class="field"><label>Nome</label><input id="uNome" placeholder="Nome" /></div>
+                  <div class="field"><label>Senha</label><input id="uSenha" type="password" placeholder="senha (texto)" /></div>
+                  <div class="field"><label>Perfil</label>
+                    <select id="uPerfil">
+                      <option value="ASSISTENCIA">ASSISTENCIA</option>
+                      <option value="RECEPCAO">RECEPCAO</option>
+                      <option value="ADM">ADM</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Setor</label><input id="uSetor" placeholder="ex: VASCULAR / GLOBAL" /></div>
+                  <div class="field"><label>Ativo</label>
+                    <select id="uAtivo">
+                      <option value="true">true</option>
+                      <option value="false">false</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="height:10px"></div>
+                <button class="btn ok" id="btnSaveUser">Salvar</button>
+              </div>
+            </div>
+
+            <div style="height:14px"></div>
+
+            <b style="font-size:13px;">Lista</b>
+            <div style="height:10px"></div>
+            <div class="list" id="usersList"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="mobileDrawerSpacer"></div>
+
+  <div class="drawerWrap" id="createDrawerWrap">
+    <div class="drawerOverlay" id="drawerOverlay"></div>
+    <div class="drawer" id="createDrawer">
+      <div class="drawerHeader">
+        <div class="drawerTitle">
+          <span class="eyebrow">Nova solicitação</span>
+          <h3>Solicitação rápida e confortável</h3>
+          <p>Preencha os dados principais para abrir um novo ticket.</p>
+        </div>
+        <div class="listHeaderActions">
+          <button class="btn ghost" id="btnCloseDrawer">Fechar</button>
+          <button class="btn teal" id="btnCreate">Criar</button>
+        </div>
+      </div>
+      <div class="drawerBody">
+        <div class="fieldRow">
+          <div class="field"><label>Nome do paciente *</label><input id="cNome" placeholder="Nome completo" /></div>
+          <div class="field"><label>Prontuário *</label><input id="cPront" placeholder="Número / código" /></div>
+        </div>
+        <div class="fieldRow">
+          <div class="field"><label>Leito *</label><input id="cLeito" placeholder="ex: 600.1" /></div>
+          <div class="field"><label>Nascimento (DD/MM/AAAA) *</label><input id="cNasc" placeholder="ex: 10/06/2018" inputmode="numeric" /></div>
+        </div>
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <span class="tag"><input type="checkbox" id="cCrianca" /> <span>Criança</span></span>
+          <span class="muted" style="font-size:12px;">Campos * obrigatórios</span>
+        </div>
+        <div class="field" id="maeField" style="display:none">
+          <label>Nome da mãe *</label>
+          <input id="cMae" placeholder="Obrigatório se criança" />
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn ok" id="btnCreateSecondary">Abrir solicitação</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===================== STATE =====================
+    const state = {
+      me: null,
+      role: null,
+      setor: null,
+      tickets: [],
+      selectedId: null,
+      selected: null,
+      selectedLogs: [],
+      kioskTimer: null,
+      pollMs: 4000,
+      audio: { unlocked: false, muted: false, ctx: null },
+      seen: new Set(),
+      newCount: 0,
+      authToken: null,
+      view: "list", // list | detail | dash | users
+      charts: { status:null, hour:null, setor:null, cancel:null },
+      sessionReady: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const canCreateTickets = () => (state.role === "ASSISTENCIA" || state.role === "ADM");
+
+    // ===================== UI HELPERS =====================
+    function setOnline(ok){
+      $("netPill").style.borderColor = ok ? "rgba(73,212,157,.35)" : "rgba(255,93,93,.35)";
+      $("netTxt").textContent = ok ? "Online" : "Offline";
+      $("netPill").querySelector(".spin").style.display = ok ? "none" : "inline-block";
+    }
+    function setGateState(mode, message){
+      const gate = $("gate");
+      const gateState = $("gateState");
+      const gateAction = $("gateAction");
+      const gateError = $("gateError");
+      const gateErrorMsg = $("gateErrorMsg");
+      const topBtn = $("btnTopLogin");
+      if(topBtn) topBtn.disabled = (mode === "loading");
+      if(mode === "idle"){
+        gate.style.display = "flex";
+        $("appWrap").style.display = "none";
+        gateAction.style.display = "flex";
+        gateState.style.display = "none";
+        gateError.style.display = "none";
+        $("btnAssist").disabled = false;
+        $("btnAccess").disabled = false;
+        $("assistHint").textContent = message || "Entre na assistência sem login ou acesse a Área do Administrador com sua conta Google.";
+      } else if(mode === "loading"){
+        gate.style.display = "flex";
+        $("appWrap").style.display = "none";
+        gateAction.style.display = "none";
+        gateState.style.display = "flex";
+        gateError.style.display = "none";
+        $("btnAssist").disabled = true;
+        $("btnAccess").disabled = true;
+        gate.querySelector(".gateLabel").textContent = message || "Validando sessão...";
+      } else if(mode === "ready") {
+        gateAction.style.display = "none";
+        gateState.style.display = "flex";
+        gateError.style.display = "none";
+        gate.querySelector(".gateLabel").textContent = message || "Sessão validada";
+      } else if(mode === "error"){
+        gate.style.display = "flex";
+        $("appWrap").style.display = "none";
+        gateAction.style.display = "none";
+        gateState.style.display = "none";
+        gateError.style.display = "flex";
+        gateErrorMsg.textContent = message || "Sua conta não possui permissão.";
+        $("btnAccess").disabled = false;
+      }
+    }
+    function revealAppShell(){
+      state.sessionReady = true;
+      $("gate").style.display = "none";
+      $("appWrap").style.display = "block";
+      const topBar = document.querySelector(".topLoginBar");
+      if(topBar) topBar.style.display = "none";
+    }
+    function setUpdating(isUpd, text){
+      $("updTag").style.borderColor = isUpd ? "rgba(10,132,255,.35)" : "var(--line)";
+      $("updTag").querySelector(".spin").style.display = isUpd ? "inline-block" : "none";
+      $("updTxt").textContent = text || (isUpd ? "Atualizando..." : "Pronto");
+    }
+    function toggleCreateDrawer(open){
+      const wrap = $("createDrawerWrap");
+      const drawer = $("createDrawer");
+      if(!wrap || !drawer) return;
+      if(open){
+        wrap.classList.add("open");
+        drawer.classList.add("open");
+      } else {
+        wrap.classList.remove("open");
+        drawer.classList.remove("open");
+      }
+    }
+    function setCreateAccess(allowed){
+      const btn = $("btnOpenCreate");
+      if(btn){
+        btn.style.display = allowed ? "inline-flex" : "none";
+      }
+      if(!allowed){
+        toggleCreateDrawer(false);
+      }
+    }
+    function toast(title, msg){
+      const box = $("toast");
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `<b>${escapeHtml(title)}</b><div>${escapeHtml(msg||"")}</div>`;
+      box.appendChild(el);
+      setTimeout(()=>{ el.style.opacity="0"; el.style.transform="translateY(8px)"; }, 4200);
+      setTimeout(()=>{ try{box.removeChild(el);}catch(e){} }, 5200);
+    }
+    function escapeHtml(s){
+      return String(s||"").replace(/[&<>"']/g, (c)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+    function fmtIso(iso){
+      if(!iso) return "—";
+      const d = new Date(iso);
+      if(isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("pt-BR");
+    }
+    function fmtBirth(iso){
+      if(!iso) return "—";
+      if(/^\d{4}-\d{2}-\d{2}$/.test(iso)){
+        const [y,m,dd] = iso.split("-");
+        return `${dd}/${m}/${y}`;
+      }
+      return iso;
+    }
+    function normalizeStr(s){
+      return String(s||"").trim().replace(/\s+/g," ");
+    }
+    function maskBirthInput(){
+      const el = $("cNasc");
+      let v = el.value.replace(/[^\d]/g,"").slice(0,8);
+      if(v.length >= 5) el.value = v.replace(/^(\d{2})(\d{2})(\d{1,4}).*$/,"$1/$2/$3");
+      else if(v.length >= 3) el.value = v.replace(/^(\d{2})(\d{1,2}).*$/,"$1/$2");
+      else el.value = v;
+    }
+    function validateBirthDDMMYYYY(s){
+      s = String(s||"").trim();
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if(!m) return false;
+      const dd = parseInt(m[1],10), mm=parseInt(m[2],10), yy=parseInt(m[3],10);
+      if(yy<1900||yy>2100||mm<1||mm>12) return false;
+      const max = new Date(yy,mm,0).getDate();
+      if(dd<1||dd>max) return false;
+      return true;
+    }
+
+    // ===================== AUDIO (beep) =====================
+    function ensureAudioUnlocked(){
+      if(state.audio.unlocked) return true;
+      try{
+        state.audio.ctx = state.audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = state.audio.ctx;
+        // create a silent buffer to unlock
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.02);
+        state.audio.unlocked = true;
+        toast("Áudio", "Áudio habilitado (o navegador deixou).");
+        return true;
+      }catch(e){
+        toast("Áudio", "Não consegui habilitar áudio. Clique novamente.");
+        return false;
+      }
+    }
+    function beep(){
+      if(state.audio.muted) return;
+      if(!state.audio.unlocked) return;
+      try{
+        const ctx = state.audio.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        state.audio.ctx = ctx;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = 880;
+        g.gain.value = 0.07;
+        o.connect(g); g.connect(ctx.destination);
+        o.start();
+        o.stop(ctx.currentTime + 0.10);
+      }catch(e){}
+    }
+
+    // ===================== API WRAPPER =====================
+    const AUTH_FREE_API = new Set(["apiLogin", "apiLoginSession", "apiGuestAccess"]);
+    function gsRun(fn, ...args){
+      return new Promise((resolve, reject)=>{
+        const needsAuth = !AUTH_FREE_API.has(fn);
+        if(needsAuth && !state.authToken){
+          reject(new Error("Sessão inválida. Faça login."));
+          return;
+        }
+
+        const finalArgs = needsAuth ? [state.authToken, ...args] : args;
+        google.script.run
+          .withSuccessHandler((res)=>{
+            if(!res || res.ok !== true){
+              const err = (res && res.error) ? res.error : "Erro desconhecido";
+              reject(new Error(err));
+              return;
+            }
+            resolve(res.data);
+          })
+          .withFailureHandler((e)=>{
+            reject(new Error(e && e.message ? e.message : String(e)));
+          })[fn](...finalArgs);
+      });
+    }
+
+    // ===================== VIEWS =====================
+    function showView(name){
+      if(!state.sessionReady) return;
+      if(["dash","users"].includes(name) && state.role!=="ADM"){
+        toast("Permissão", "Somente ADM pode acessar esta área.");
+        return;
+      }
+      state.view = name;
+      $("listView").style.display = (name==="list") ? "block" : "none";
+      $("detailView").style.display = (name==="detail") ? "block" : "none";
+      $("dashView").style.display = (name==="dash") ? "block" : "none";
+      $("usersView").style.display = (name==="users") ? "block" : "none";
+    }
+
+    function setTabs(){
+      const tabs = $("tabs");
+      const items = [];
+
+      // sempre: tickets
+      items.push({key:"list", label:"Tickets"});
+
+      // ADM extras
+      if(state.role==="ADM"){
+        items.push({key:"dash", label:"Dashboard"});
+        items.push({key:"users", label:"Usuários"});
+      }
+
+      renderNavTabs(items, tabs);
+      renderNavTabs(items, $("mobileNav"));
+    }
+
+    function renderNavTabs(items, container){
+      if(!container) return;
+      container.innerHTML = "";
+      items.forEach(it=>{
+        const el = document.createElement("div");
+        el.className = "tab" + (state.view===it.key ? " active" : "");
+        el.textContent = it.label;
+        el.onclick = ()=> {
+          if(it.key==="dash") openDashboard();
+          else if(it.key==="users") openUsers();
+          else {
+            showView("list");
+            setTabs();
+          }
+        };
+        container.appendChild(el);
+      });
+    }
+
+    // ===================== TICKETS =====================
+    function buildFilters(){
+      const q = normalizeStr($("q").value).toLowerCase();
+      const status = $("fStatus").value;
+      const setor = normalizeStr($("fSetor").value);
+      const crianca = $("fCrianca").value;
+      const from = $("fFrom").value;
+      const to = $("fTo").value;
+
+      const filters = {
+        status,
+        setor: (state.role==="ADM" ? setor : ""),
+        crianca: crianca==="" ? "" : (crianca==="true"),
+        from, to
+      };
+
+      // q aplica em prontuario/leito no client (e também manda pro server em prontuario/leito)
+      if(q){
+        filters.prontuario = q;
+        filters.leito = q;
+      }
+      return filters;
+    }
+
+    async function refreshTickets({silent=false} = {}){
+      if(!silent) setUpdating(true, "Atualizando tickets...");
+      try{
+        const filters = buildFilters();
+        const data = await gsRun("apiListTickets", filters);
+        setOnline(true);
+        state.tickets = data.tickets || [];
+
+        // recepção: detectar novos
+        if(state.role==="RECEPCAO"){
+          let newly = 0;
+          for(const t of state.tickets){
+            if(t.status_atual === "ABERTO"){
+              if(!state.seen.has(t.ticketId)){
+                state.seen.add(t.ticketId);
+                newly++;
+              }
+            }
+          }
+          if(newly>0){
+            state.newCount += newly;
+            $("newBadge").textContent = String(state.newCount);
+            toast("Nova solicitação", `Chegaram ${newly} novos ticket(s).`);
+            beep();
+          }
+        }
+
+        renderTicketList();
+        if(state.selectedId){
+          // se estiver no detalhe, atualiza detalhe em silêncio
+          await openTicket(state.selectedId, {silent:true});
+        }
+        if(!silent) setUpdating(false, "Pronto");
+      }catch(e){
+        setOnline(false);
+        if(!silent){
+          setUpdating(false, "Falha");
+          toast("Erro", e.message);
+        }
+      }
+    }
+
+    function renderTicketList(){
+      const list = $("ticketList");
+      list.innerHTML = "";
+      const items = state.tickets;
+
+      if(items.length===0){
+        const empty = document.createElement("div");
+        empty.className="emptyState";
+        empty.innerHTML = `
+          <b>Nenhuma solicitação ainda</b>
+          <p>Use os filtros para pesquisar ou crie uma nova solicitação.</p>
+        `;
+        if(canCreateTickets()){
+          const btn = document.createElement("button");
+          btn.className = "btn teal";
+          btn.textContent = "➕ Nova solicitação";
+          btn.onclick = ()=> toggleCreateDrawer(true);
+          empty.appendChild(btn);
+        }
+        list.appendChild(empty);
+        return;
+      }
+
+      items.forEach(t=>{
+        const el = document.createElement("div");
+        el.className = "ticket" + (state.selectedId===t.ticketId ? " active" : "");
+        const status = t.status_atual || "—";
+        const isNew = (state.role==="RECEPCAO" && status==="ABERTO");
+
+        el.innerHTML = `
+          <div class="t1">
+            <div style="min-width:0">
+              <b>${escapeHtml(t.paciente_nome || "—")}</b>
+              <div class="sub">Pront: ${escapeHtml(t.prontuario||"—")} • Leito: ${escapeHtml(t.leito||"—")}</div>
+              <div class="mini">
+                <span class="tag ${isNew ? "new":""}">${escapeHtml(status)}</span>
+                <span class="tag">${escapeHtml(t.setor||"—")}</span>
+                <span class="tag">${t.crianca ? "Criança":"Adulto"}</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              ${isNew ? `<span class="badge">NEW</span>` : ``}
+              <div class="muted" style="font-size:11px;margin-top:8px;">${escapeHtml(fmtIso(t.criado_em))}</div>
+            </div>
+          </div>
+        `;
+        el.onclick = ()=> openTicket(t.ticketId);
+        list.appendChild(el);
+      });
+    }
+
+    async function openTicket(ticketId, {silent=false} = {}){
+      if(!silent){
+        setUpdating(true, "Abrindo ticket...");
+        showView("detail");
+        setTabs();
+      }
+      state.selectedId = ticketId;
+
+      try{
+        const data = await gsRun("apiGetTicket", ticketId);
+        setOnline(true);
+        state.selected = data.ticket;
+        state.selectedLogs = data.logs || [];
+
+        renderDetail();
+        setUpdating(false, "Pronto");
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+        showView("list");
+        setTabs();
+      }
+    }
+
+    function renderDetail(){
+      const t = state.selected;
+      if(!t) return;
+
+      $("dTitle").textContent = `#${t.ticketId}`;
+      $("dSub").textContent = `${t.setor || "—"} • Solicitante: ${t.solicitante_nome || t.solicitante_email || "—"}`;
+      $("dStatus").textContent = t.status_atual || "—";
+
+      $("iPaciente").textContent = t.paciente_nome || "—";
+      $("iPront").textContent = t.prontuario || "—";
+      $("iLeito").textContent = t.leito || "—";
+      $("iNasc").textContent = fmtBirth(t.nascimento);
+      $("iCrianca").textContent = t.crianca ? "Sim" : "Não";
+      $("maeBlock").style.display = t.crianca ? "block" : "none";
+      $("iMae").textContent = t.mae_nome || "—";
+
+      // timeline
+      const tl = $("timeline");
+      tl.innerHTML = "";
+      if(state.selectedLogs.length===0){
+        const empty = document.createElement("div");
+        empty.className="muted";
+        empty.textContent="Sem eventos.";
+        tl.appendChild(empty);
+      } else {
+        state.selectedLogs.forEach(l=>{
+          const el = document.createElement("div");
+          el.className="ev";
+          const det = (l.detalhes_json || "");
+          el.innerHTML = `
+            <div class="h">
+              <b>${escapeHtml(l.acao || "—")} • ${escapeHtml(l.de_status || "")} → ${escapeHtml(l.para_status || "")}</b>
+              <span>${escapeHtml(fmtIso(l.timestamp))}</span>
+            </div>
+            <div class="muted" style="font-size:11px;margin-top:6px;">${escapeHtml(l.usuario_email||"")}</div>
+            <pre>${escapeHtml(det)}</pre>
+          `;
+          tl.appendChild(el);
+        });
+      }
+
+      // action buttons por perfil e status (respeita backend, aqui é só UX)
+      const ar = $("actionRow");
+      ar.innerHTML = "";
+      const st = t.status_atual;
+
+      const addBtn = (label, cls, onClick) => {
+        const b = document.createElement("button");
+        b.className = "btn " + (cls||"");
+        b.textContent = label;
+        b.onclick = onClick;
+        ar.appendChild(b);
+      };
+
+      // RECEPCAO pipeline
+      if(state.role==="RECEPCAO"){
+        if(st==="ABERTO") addBtn("Marcar: Recebido", "primary", ()=> doStatus("RECEBIDO_PELA_RECEPCAO"));
+        if(st==="RECEBIDO_PELA_RECEPCAO") addBtn("Marcar: Em produção", "primary", ()=> doStatus("EM_PRODUCAO"));
+        if(st==="RECEBIDO_PELA_RECEPCAO" || st==="EM_PRODUCAO") addBtn("Marcar: Enviado / a caminho", "primary", ()=> doStatus("ENVIADO_A_CAMINHO"));
+        if(st==="ENVIADO_A_CAMINHO") addBtn("Marcar: Entregue / deixado", "primary", ()=> doStatus("ENTREGUE_DEIXADO"));
+      }
+
+      // ASSISTENCIA confirmação
+      if(state.role==="ASSISTENCIA"){
+        if(st==="ENVIADO_A_CAMINHO" || st==="ENTREGUE_DEIXADO"){
+          addBtn("Confirmar: Recebida", "ok", ()=> doStatus("RECEBIDO_PELA_ASSISTENCIA"));
+        }
+      }
+
+      // ADM pode avançar (aqui mostramos botões básicos, sem forçar tudo)
+      if(state.role==="ADM"){
+        const nextMap = {
+          "ABERTO":"RECEBIDO_PELA_RECEPCAO",
+          "RECEBIDO_PELA_RECEPCAO":"EM_PRODUCAO",
+          "EM_PRODUCAO":"ENVIADO_A_CAMINHO",
+          "ENVIADO_A_CAMINHO":"ENTREGUE_DEIXADO",
+          "ENTREGUE_DEIXADO":"RECEBIDO_PELA_ASSISTENCIA",
+        };
+        if(nextMap[st]) addBtn("Avançar etapa", "primary", ()=> doStatus(nextMap[st]));
+      }
+    }
+
+    async function doStatus(toStatus){
+      if(!state.selectedId) return;
+      setUpdating(true, "Salvando status...");
+      try{
+        await gsRun("apiUpdateStatus", state.selectedId, toStatus, {});
+        toast("OK", `Status atualizado: ${toStatus}`);
+        // ao confirmar, backend pode auto-encerrar — então recarrega detalhe
+        await openTicket(state.selectedId, {silent:true});
+        await refreshTickets({silent:true});
+        setUpdating(false, "Pronto");
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+      }
+    }
+
+    // ===================== DASHBOARD =====================
+    async function openDashboard(){
+      showView("dash");
+      setTabs();
+      setUpdating(true, "Carregando dashboard...");
+      try{
+        const filters = buildFilters();
+        const data = await gsRun("apiDashboard", filters);
+        setOnline(true);
+        renderDashboard(data.kpis);
+        setUpdating(false, "Pronto");
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+        showView("list");
+        setTabs();
+      }
+    }
+
+    function renderDashboard(k){
+      if(!k) return;
+
+      $("kTotal").textContent = k.totals.total;
+      $("kOpen").textContent = k.totals.openNow;
+      $("kSla").textContent = `${k.sla.totalPct}%`;
+      $("kAvgClose").textContent = k.avgTimes.toEncerrarMin;
+
+      // Charts
+      destroyCharts();
+
+      // Status
+      const stLabels = Object.keys(k.charts.byStatus);
+      const stVals = stLabels.map(l=>k.charts.byStatus[l]);
+      state.charts.status = new Chart($("chStatus"), {
+        type:"bar",
+        data:{ labels: stLabels, datasets:[{ label:"Tickets", data: stVals }]},
+        options:{ responsive:true, plugins:{ legend:{display:false}}, scales:{ x:{ ticks:{color:"#a7afbd"}}, y:{ ticks:{color:"#a7afbd"}} } }
+      });
+
+      // Hour
+      const hLabels = Array.from({length:24},(_,i)=>String(i).padStart(2,"0"));
+      state.charts.hour = new Chart($("chHour"), {
+        type:"line",
+        data:{ labels: hLabels, datasets:[{ label:"Criações", data: k.charts.hourCount }]},
+        options:{ responsive:true, plugins:{ legend:{display:false}}, scales:{ x:{ ticks:{color:"#a7afbd"}}, y:{ ticks:{color:"#a7afbd"}} } }
+      });
+
+      // Setor
+      const sLabels = k.charts.topSetores.map(x=>x.setor);
+      const sVals = k.charts.topSetores.map(x=>x.total);
+      state.charts.setor = new Chart($("chSetor"), {
+        type:"bar",
+        data:{ labels: sLabels, datasets:[{ label:"Total", data: sVals }]},
+        options:{ responsive:true, plugins:{ legend:{display:false}}, scales:{ x:{ ticks:{color:"#a7afbd"}}, y:{ ticks:{color:"#a7afbd"}} } }
+      });
+
+      // Cancel
+      const cLabels = k.charts.cancelReasons.map(x=>x.motivo);
+      const cVals = k.charts.cancelReasons.map(x=>x.total);
+      state.charts.cancel = new Chart($("chCancel"), {
+        type:"bar",
+        data:{ labels: cLabels, datasets:[{ label:"Total", data: cVals }]},
+        options:{ responsive:true, plugins:{ legend:{display:false}}, scales:{ x:{ ticks:{color:"#a7afbd"}}, y:{ ticks:{color:"#a7afbd"}} } }
+      });
+    }
+
+    function destroyCharts(){
+      for(const k of Object.keys(state.charts)){
+        try{ state.charts[k] && state.charts[k].destroy(); }catch(e){}
+        state.charts[k]=null;
+      }
+    }
+
+    // ===================== USERS (ADM) =====================
+    async function openUsers(){
+      showView("users");
+      setTabs();
+      setUpdating(true, "Carregando usuários...");
+      try{
+        const data = await gsRun("apiListUsers");
+        renderUsers(data.users || []);
+        setUpdating(false, "Pronto");
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+        showView("list");
+        setTabs();
+      }
+    }
+
+    function renderUsers(users){
+      const list = $("usersList");
+      list.innerHTML = "";
+      users.forEach(u=>{
+        const el = document.createElement("div");
+        el.className = "ticket";
+        el.innerHTML = `
+          <div class="t1">
+            <div style="min-width:0">
+              <b>${escapeHtml(u.email)}</b>
+              <div class="sub">${escapeHtml(u.nome||"")} • ${escapeHtml(u.perfil)} • ${escapeHtml(u.setor)} • ativo: ${u.ativo}</div>
+              <div class="mini">
+                <span class="tag">${escapeHtml(u.updated_at||"")}</span>
+                <span class="tag">${escapeHtml(u.updated_by||"")}</span>
+              </div>
+            </div>
+            <div><button class="btn ghost">Editar</button></div>
+          </div>
+        `;
+        el.querySelector("button").onclick = ()=>{
+          $("uEmail").value = u.email;
+          $("uNome").value = u.nome || "";
+          $("uSenha").value = u.senha || "";
+          $("uPerfil").value = u.perfil;
+          $("uSetor").value = u.setor || "";
+          $("uAtivo").value = String(!!u.ativo);
+          toast("Usuários", "Campos carregados para edição.");
+        };
+        list.appendChild(el);
+      });
+    }
+
+    async function saveUser(){
+      setUpdating(true, "Salvando usuário...");
+      try{
+        const obj = {
+          email: normalizeStr($("uEmail").value).toLowerCase(),
+          nome: normalizeStr($("uNome").value),
+          senha: $("uSenha").value,
+          perfil: $("uPerfil").value,
+          setor: normalizeStr($("uSetor").value),
+          ativo: $("uAtivo").value === "true"
+        };
+        await gsRun("apiUpsertUser", obj);
+        toast("OK", "Usuário salvo.");
+        await openUsers();
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+      }
+    }
+
+    // ===================== EXPORT CSV =====================
+    async function exportCsv(){
+      setUpdating(true, "Gerando CSV...");
+      try{
+        const filters = buildFilters();
+        const data = await gsRun("apiExportCsv", filters);
+        const blob = new Blob([data.csv], {type:"text/csv;charset=utf-8;"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = data.filename || "tickets.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setUpdating(false, "Pronto");
+        toast("Exportação", "CSV gerado.");
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+      }
+    }
+
+    // ===================== INIT =====================
+    async function loginAdmin(){
+      setGateState("loading", "Validando acesso da administração...");
+      resetSessionUi();
+      try{
+        const data = await gsRun("apiLoginSession");
+        state.authToken = data.token;
+        state.me = data.me;
+        state.role = data.profile;
+        state.setor = data.setor;
+
+        setGateState("ready", "Acesso liberado");
+        revealAppShell();
+
+        await bootstrapSession();
+      }catch(e){
+        setUpdating(false, "Falha");
+        setOnline(false);
+        state.authToken = null;
+        setGateState("error", e.message);
+        toast("Acesso negado", e.message);
+        $("meLine").textContent = "Sem acesso. Você precisa estar cadastrado em USERS e usar sua conta Google.";
+      }
+    }
+
+    async function enterAssistencia(){
+      setGateState("loading", "Entrando como assistência...");
+      resetSessionUi();
+      try{
+        const data = await gsRun("apiGuestAccess");
+        state.authToken = data.token;
+        state.me = data.me;
+        state.role = data.profile;
+        state.setor = data.setor;
+
+        setGateState("ready", "Acesso liberado");
+        revealAppShell();
+
+        await bootstrapSession();
+      }catch(e){
+        setUpdating(false, "Falha");
+        setOnline(false);
+        state.authToken = null;
+        setGateState("error", e.message);
+        toast("Acesso negado", e.message);
+        $("meLine").textContent = "Sem acesso. Contate o administrador.";
+      }
+    }
+
+    async function bootstrapSession(){
+      setUpdating(true, "Carregando sessão...");
+      setOnline(true);
+
+      $("roleTag").textContent = state.role;
+      $("meLine").textContent = `${state.me.email} • ${state.role} • setor: ${state.setor}`;
+      $("leftTitle").textContent = state.role==="ADM" ? "Gestão" : "Tickets";
+      $("rightTitle").textContent = "Lista";
+
+      setCreateAccess(canCreateTickets());
+      $("admBox").style.display = (state.role==="ADM") ? "block" : "none";
+      $("admFilters").style.display = (state.role==="ADM") ? "block" : "none";
+      $("recepBox").style.display = (state.role==="RECEPCAO") ? "block" : "none";
+
+      // kiosk/poll para recepção
+      if(state.role==="RECEPCAO"){
+        $("pollMs").textContent = String(state.pollMs);
+        startKiosk();
+      } else {
+        stopKiosk();
+      }
+
+      setTabs();
+      showView("list");
+
+      setUpdating(false, "Pronto");
+      await refreshTickets();
+    }
+
+    function resetSessionUi(){
+      state.sessionReady = false;
+      state.authToken = null;
+      state.me = null;
+      state.role = null;
+      state.setor = null;
+      state.seen = new Set();
+      state.newCount = 0;
+      $("roleTag").textContent = "—";
+      $("meLine").textContent = "Aguardando acesso...";
+      $("leftTitle").textContent = "Tickets";
+      $("rightTitle").textContent = "Lista";
+      $("newBadge").textContent = "0";
+      $("tabs").innerHTML = "";
+      $("mobileNav").innerHTML = "";
+      setCreateAccess(false);
+      $("admBox").style.display = "none";
+      $("admFilters").style.display = "none";
+      $("recepBox").style.display = "none";
+      stopKiosk();
+      const topBar = document.querySelector(".topLoginBar");
+      if(topBar) topBar.style.display = "flex";
+    }
+
+    function startKiosk(){
+      stopKiosk();
+      $("kioskState").textContent = "ON";
+      state.kioskTimer = setInterval(()=> refreshTickets({silent:true}), state.pollMs);
+    }
+    function stopKiosk(){
+      if(state.kioskTimer) clearInterval(state.kioskTimer);
+      state.kioskTimer = null;
+      $("kioskState").textContent = "OFF";
+    }
+
+    // ===================== EVENTS =====================
+    function showAdminLogin(){
+      $("adminLogin").style.display = "flex";
+      $("assistHint").textContent = "Área do Administrador: clique para entrar com sua conta Google cadastrada.";
+    }
+
+    $("btnRetry").onclick = ()=> setGateState("idle", "Tente novamente. Para administração, use sua conta Google cadastrada.");
+    $("btnAccess").onclick = ()=> loginAdmin();
+    $("btnTopLogin").onclick = ()=> { showAdminLogin(); loginAdmin(); };
+    $("btnAdminArea").onclick = ()=> { showAdminLogin(); };
+    $("btnAssist").onclick = ()=> enterAssistencia();
+    $("btnAssistTop").onclick = ()=> enterAssistencia();
+
+    $("btnRefresh").onclick = ()=> refreshTickets();
+    $("btnOpenCreate").onclick = ()=>{ if(canCreateTickets()) toggleCreateDrawer(true); };
+    $("btnCloseDrawer").onclick = ()=> toggleCreateDrawer(false);
+    $("drawerOverlay").onclick = ()=> toggleCreateDrawer(false);
+    $("btnCreateSecondary").onclick = ()=> $("btnCreate").click();
+    $("btnApplyFilters").onclick = ()=> refreshTickets();
+    $("btnClearFilters").onclick = ()=>{
+      $("q").value = "";
+      $("fStatus").value = "";
+      $("fSetor").value = "";
+      $("fCrianca").value = "";
+      $("fFrom").value = "";
+      $("fTo").value = "";
+      refreshTickets();
+    };
+
+    $("btnBack").onclick = ()=>{
+      state.selectedId = null;
+      state.selected = null;
+      state.selectedLogs = [];
+      showView("list");
+      setTabs();
+    };
+
+    $("cNasc").addEventListener("input", maskBirthInput);
+    $("cCrianca").addEventListener("change", ()=>{
+      $("maeField").style.display = $("cCrianca").checked ? "block" : "none";
+    });
+
+    $("btnCreate").onclick = async ()=>{
+      const paciente_nome = normalizeStr($("cNome").value);
+      const prontuario = normalizeStr($("cPront").value);
+      const leito = normalizeStr($("cLeito").value);
+      const nascimento = normalizeStr($("cNasc").value);
+      const crianca = $("cCrianca").checked;
+      const mae_nome = normalizeStr($("cMae").value);
+
+      if(!paciente_nome || !prontuario || !leito || !nascimento){
+        toast("Validação", "Preencha todos os campos obrigatórios.");
+        return;
+      }
+      if(!validateBirthDDMMYYYY(nascimento)){
+        toast("Validação", "Data de nascimento inválida (use DD/MM/AAAA).");
+        return;
+      }
+      if(crianca && !mae_nome){
+        toast("Validação", "Para criança, nome da mãe é obrigatório.");
+        return;
+      }
+
+      setUpdating(true, "Criando ticket...");
+      try{
+        const payload = { paciente_nome, prontuario, leito, nascimento, crianca, mae_nome };
+        const data = await gsRun("apiCreateTicket", payload);
+        toast("OK", `Ticket criado: ${data.ticketId}`);
+        $("cNome").value=""; $("cPront").value=""; $("cLeito").value=""; $("cNasc").value="";
+        $("cCrianca").checked=false; $("cMae").value=""; $("maeField").style.display="none";
+        setUpdating(false, "Pronto");
+        toggleCreateDrawer(false);
+        await refreshTickets();
+        await openTicket(data.ticketId);
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+      }
+    };
+
+    $("btnCancel").onclick = async ()=>{
+      if(!state.selectedId) return;
+      const motivo = normalizeStr($("cancelReason").value);
+      if(!motivo){
+        toast("Cancelamento", "Motivo é obrigatório.");
+        return;
+      }
+      setUpdating(true, "Cancelando...");
+      try{
+        await gsRun("apiCancelTicket", state.selectedId, motivo);
+        toast("OK", "Ticket cancelado.");
+        $("cancelReason").value="";
+        setUpdating(false, "Pronto");
+        await refreshTickets({silent:true});
+        await openTicket(state.selectedId, {silent:true});
+      }catch(e){
+        setUpdating(false, "Falha");
+        toast("Erro", e.message);
+      }
+    };
+
+    $("btnOpenUsers").onclick = openUsers;
+    $("btnOpenDashboard").onclick = openDashboard;
+
+    $("btnCloseDash").onclick = ()=>{
+      destroyCharts();
+      showView("list");
+      setTabs();
+    };
+    $("btnCloseUsers").onclick = ()=>{
+      showView("list");
+      setTabs();
+    };
+
+    $("btnSaveUser").onclick = saveUser;
+
+    $("btnExportCsv").onclick = exportCsv;
+
+    $("btnAudio").onclick = ()=>{
+      ensureAudioUnlocked();
+    };
+    $("btnTestSound").onclick = ()=>{
+      if(!state.audio.unlocked) ensureAudioUnlocked();
+      beep();
+    };
+    $("btnMute").onclick = ()=>{
+      state.audio.muted = !state.audio.muted;
+      $("btnMute").textContent = state.audio.muted ? "Ativar som" : "Silenciar";
+      toast("Som", state.audio.muted ? "Silenciado." : "Som ativado.");
+    };
+
+    // init
+    setGateState("idle", "Entre na assistência ou abra a Área do Administrador.");
+  </script>
+
+<!-- Personal Brand Component -->
+<script>
+(function() {
+  if (document.getElementById('lukyam-watermark-btn')) return;
+
+  var style = document.createElement('style');
+  style.innerHTML = `.lukyam-watermark-btn{position:fixed;bottom:16px;right:16px;background:rgba(15,23,42,0.25);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,0.08);color:rgba(248,250,252,0.35);padding:6px 12px;border-radius:20px;font-size:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:500;cursor:pointer;z-index:999998;box-shadow:0 4px 12px rgba(0,0,0,0.05);display:flex;align-items:center;gap:6px;transition:all 0.3s ease;}.lukyam-watermark-btn:hover{background:rgba(15,23,42,0.85);transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.2);border-color:rgba(255,255,255,0.25);color:#f8fafc;}.lukyam-watermark-btn svg{width:14px;height:14px;fill:rgba(96,165,250,0.9);transition:all 0.3s ease;}.lukyam-watermark-btn:hover svg{fill:#60a5fa;}.lukyam-watermark-modal{display:block;visibility:hidden;opacity:0;position:fixed;bottom:60px;right:16px;width:320px;max-width:calc(100vw - 32px);background:#ffffff;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.15),0 0 0 1px rgba(0,0,0,0.05);z-index:999999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:20px;transform:translateY(12px) scale(0.98);transition:all 0.25s cubic-bezier(0.16,1,0.3,1);pointer-events:none;box-sizing:border-box;}.lukyam-watermark-modal.show{visibility:visible;opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}.lukyam-watermark-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}.lukyam-watermark-title{margin:0;font-size:16px;font-weight:600;color:#0f172a;}.lukyam-watermark-close{background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:#94a3b8;padding:4px;margin:-4px -4px 0 0;border-radius:4px;transition:color 0.15s,background 0.15s;}.lukyam-watermark-close:hover{color:#0f172a;background:#f1f5f9;}.lukyam-watermark-desc{margin:0 0 16px 0;font-size:13px;color:#475569;line-height:1.5;}.lukyam-watermark-links{display:flex;flex-direction:column;gap:8px;}.lukyam-watermark-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#0f172a;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.15s;box-sizing:border-box;cursor:pointer;width:100%;font-family:inherit;}.lukyam-watermark-link:hover{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a;}.lukyam-watermark-link svg{width:14px;height:14px;fill:currentColor;}@media (max-width:480px){.lukyam-watermark-btn{bottom:12px;right:12px;padding:6px 10px;font-size:11px;}.lukyam-watermark-modal{bottom:50px;right:12px;max-width:calc(100vw - 24px);padding:16px;}}@media (prefers-color-scheme:dark){.lukyam-watermark-modal{background:#1e293b;box-shadow:0 12px 32px rgba(0,0,0,0.4),0 0 0 1px rgba(255,255,255,0.1);}.lukyam-watermark-title{color:#f8fafc;}.lukyam-watermark-desc{color:#94a3b8;}.lukyam-watermark-close:hover{background:#334155;color:#f8fafc;}.lukyam-watermark-link{background:#0f172a;border-color:#334155;color:#e2e8f0;}.lukyam-watermark-link:hover{background:#1e293b;border-color:#475569;color:#f8fafc;}}`;
+  document.head.appendChild(style);
+
+  var svgCode = '<svg viewBox="0 0 640 512"><path d="M392.8 1.2c-17-4.9-34.7 5-39.6 22l-128 448c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l128-448c4.9-17-5-34.7-22-39.6zm80.6 120.1c-12.5 12.5-12.5 32.8 0 45.3L562.7 256l-89.4 89.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l112-112c12.5-12.5 12.5-32.8 0-45.3l-112-112c-12.5-12.5-32.8-12.5-45.3 0zm-306.7 0c-12.5-12.5-32.8-12.5-45.3 0l-112 112c-12.5 12.5-12.5 32.8 0 45.3l112 112c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256l89.4-89.4c12.5-12.5 12.5-32.8 0-45.3z"/></svg>';
+  var svgGithub = '<svg viewBox="0 0 496 512"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3 .3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5 .3-6.2 2.3zm44.2-1.7c-2.9 .7-4.9 2.6-4.6 4.9 .3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3 .7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3 .3 2.9 2.3 3.9 1.6 1 3.6 .7 4.3-.7 .7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3 .7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3 .7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>';
+  var svgEnv = '<svg viewBox="0 0 512 512"><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4L236.8 313.6c11.4 8.5 27 8.5 38.4 0L492.8 150.4c12.1-9.1 19.2-23.3 19.2-38.4c0-26.5-21.5-48-48-48L48 64zM0 176L0 384c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-208L294.4 339.2c-22.8 17.1-54 17.1-76.8 0L0 176z"/></svg>';
+  
+  var container = document.createElement('div');
+  container.innerHTML = `
+    <button class="lukyam-watermark-btn" id="lukyam-watermark-btn" aria-label="Sobre o desenvolvedor" title="Sobre o desenvolvedor">
+      ${svgCode} Lukyam
+    </button>
+    <div id="lukyam-watermark-modal" class="lukyam-watermark-modal" role="dialog" aria-modal="true">
+      <div class="lukyam-watermark-header">
+        <h4 class="lukyam-watermark-title">Desenvolvedor</h4>
+        <button id="lukyam-watermark-close" class="lukyam-watermark-close" aria-label="Fechar">&times;</button>
+      </div>
+      <p class="lukyam-watermark-desc">
+        <strong>Lukyam Madeira</strong><br>
+        Desenvolvedor de software focado em resolver problemas reais com soluções limpas e práticas.
+      </p>
+      <div class="lukyam-watermark-links">
+        <a href="https://github.com/Lukyammm" target="_blank" rel="noopener" class="lukyam-watermark-link">
+          ${svgGithub} GitHub
+        </a>
+        <button id="lukyam-copy-email" class="lukyam-watermark-link">
+          ${svgEnv} lukyam.madeira@gmail.com
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(container);
+
+  var btn = document.getElementById('lukyam-watermark-btn');
+  var modal = document.getElementById('lukyam-watermark-modal');
+  var closeBtn = document.getElementById('lukyam-watermark-close');
+  var copyEmailBtn = document.getElementById('lukyam-copy-email');
+
+  function toggleModal(e) {
+    e.stopPropagation();
+    modal.classList.toggle('show');
+    if (modal.classList.contains('show')) {
+      btn.style.background = 'rgba(15, 23, 42, 0.85)';
+      btn.style.color = '#f8fafc';
+    } else {
+      btn.style.background = '';
+      btn.style.color = '';
+    }
+  }
+
+  function closeModal() {
+    modal.classList.remove('show');
+    btn.style.background = '';
+    btn.style.color = '';
+  }
+
+  btn.addEventListener('click', toggleModal);
+  closeBtn.addEventListener('click', closeModal);
+
+  document.addEventListener('click', function(e) {
+    if (modal.classList.contains('show') && !modal.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      closeModal();
+    }
+  });
+
+  if (copyEmailBtn) {
+    copyEmailBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var email = 'lukyam.madeira@gmail.com';
+      
+      function showSuccess() {
+        var originalHtml = copyEmailBtn.innerHTML;
+        copyEmailBtn.innerHTML = '<svg viewBox="0 0 448 512" style="width:14px;height:14px;fill:#10b981;"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg> Copiado!';
+        setTimeout(function() {
+          copyEmailBtn.innerHTML = originalHtml;
+        }, 2000);
+      }
+      
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(email).then(showSuccess);
+      } else {
+        var textArea = document.createElement("textarea");
+        textArea.value = email;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          showSuccess();
+        } catch (err) {
+          console.error('Erro ao copiar email', err);
+        }
+        textArea.remove();
+      }
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise de Higiene das Mãos - SCIH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+        :root {
+            --brand-500: #10b981;
+            --brand-600: #059669;
+            --brand-700: #047857;
+            --line: #e8edf2;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: #f4f6f9;
+            background-image:
+                radial-gradient(circle, #cbd5e1 1px, transparent 1px),
+                radial-gradient(1400px 600px at 110% -5%, rgba(16,185,129,0.06), transparent 55%);
+            background-size: 28px 28px, 100% 100%;
+            color: #1e293b;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .header-gradient-line {
+            background: linear-gradient(90deg, var(--brand-600), rgba(5,150,105,0) 60%);
+            height: 2px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(15,23,42,0.05), 0 1px 2px -1px rgba(15,23,42,0.05);
+        }
+
+        .card-hover {
+            transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            border-color: #d1dae4;
+            box-shadow: 0 12px 28px -14px rgba(15,23,42,0.22);
+        }
+
+        /* KPI cards — minimalista */
+        .kpi-card { position: relative; overflow: hidden; }
+        .kpi-status-dot {
+            width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0;
+        }
+        .kpi-status-dot.neutral { background: #cbd5e1; }
+        .kpi-status-dot.success { background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+        .kpi-status-dot.warning { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.15); }
+        .kpi-status-dot.danger  { background: #f43f5e; box-shadow: 0 0 0 3px rgba(244,63,94,0.15); }
+
+        .accent-bar {
+            width: 4px;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, var(--brand-500), var(--brand-700));
+            flex-shrink: 0;
+        }
+
+        .chart-value-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-primary {
+            background: var(--brand-600);
+            color: #fff;
+            transition: background .18s, transform .15s;
+            box-shadow: 0 1px 2px rgba(5,150,105,0.3);
+        }
+        .btn-primary:hover  { background: var(--brand-700); }
+        .btn-primary:active { transform: translateY(1px); }
+
+        .skeleton {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s infinite;
+            border-radius: 0.5rem;
+        }
+        @keyframes shimmer { to { background-position: -200% 0; } }
+
+        .chart-container { height: 320px; position: relative; }
+        .chart-container.chart-tall      { height: 360px; }
+        .chart-container.chart-xlarge    { height: 420px; }
+        .chart-container.chart-categoria { min-height: 840px; }
+        .chart-container.chart-distribuicao { height: 260px; }
+        .chart-container.chart-xxlarge   { height: 1120px; }
+        .chart-container.chart-comparison { height: 360px; }
+        .dashboard-card { min-height: 100%; }
+
+        .filter-collapse {
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transition: max-height 0.35s ease, opacity 0.25s ease;
+        }
+        .filter-collapse.expanded { max-height: 1200px; opacity: 1; }
+        .filter-toggle svg.chevron { transition: transform 0.25s ease; }
+        .filter-toggle[aria-expanded="true"] svg.chevron { transform: rotate(180deg); }
+
+        .multi-filter-panel {
+            border: 1px solid var(--line);
+            border-radius: 0.75rem;
+            background: #fff;
+            min-height: 170px;
+            display: flex;
+            flex-direction: column;
+        }
+        .multi-filter-options { max-height: 140px; overflow-y: auto; }
+
+        .multi-filter-options::-webkit-scrollbar,
+        .table-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .multi-filter-options::-webkit-scrollbar-thumb,
+        .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .multi-filter-options::-webkit-scrollbar-track,
+        .table-scroll::-webkit-scrollbar-track { background: transparent; }
+
+        .table-col-sticky {
+            position: sticky;
+            left: 0;
+            background: #fff;
+            z-index: 2;
+        }
+        thead .table-col-sticky { background: #f8fafc; z-index: 3; }
+        tr:hover .table-col-sticky { background: #f8fafc; }
+
+        @media (max-width: 1024px) {
+            .chart-container,
+            .chart-container.chart-tall,
+            .chart-container.chart-xlarge { height: 300px; }
+            .chart-container.chart-xxlarge { height: 600px; }
+            .chart-container.chart-categoria { min-height: 600px; }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.4s ease both; }
+        .fade-up-1 { animation-delay: 0.05s; }
+        .fade-up-2 { animation-delay: 0.10s; }
+        .fade-up-3 { animation-delay: 0.15s; }
+        .fade-up-4 { animation-delay: 0.20s; }
+        .fade-up-5 { animation-delay: 0.25s; }
+
+        .kpi-value { transition: opacity 0.3s ease; }
+        .loading-spinner { animation: spin 1.2s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Abas */
+        .tab-btn {
+            position: relative;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 0.5rem;
+            transition: color .2s, background .2s;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { color: #059669; background: #f0fdf4; }
+        .tab-btn.active { color: #059669; background: #ecfdf5; }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; left: 16px; right: 16px;
+            height: 2px;
+            background: #059669;
+            border-radius: 9999px;
+        }
+
+        /* Alerta bar */
+        .alert-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 9999px;
+        }
+        .alert-chip.warning { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .alert-chip.danger  { background: #ffe4e6; color: #9f1239; border: 1px solid #fecdd3; }
+
+        /* KPI comparativo */
+        .comp-kpi-card {
+            border-radius: 0.875rem;
+            border: 1px solid var(--line);
+            background: #fff;
+            padding: 18px 20px;
+            transition: box-shadow .2s;
+        }
+        .comp-kpi-card:hover { box-shadow: 0 4px 16px -4px rgba(15,23,42,0.10); }
+        .comparison-period-panel {
+            border: 1px solid var(--line);
+            border-left-width: 4px;
+            border-radius: 0.875rem;
+            background: #fff;
+            padding: 16px;
+            min-height: 100%;
+        }
+        .comparison-period-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .comparison-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 9999px;
+            flex-shrink: 0;
+        }
+        .comparison-field {
+            border: 1px solid #dbe4ee;
+            background: #fff;
+            border-radius: 0.625rem;
+            padding: 9px 11px;
+            font-size: 13px;
+            color: #334155;
+            outline: none;
+            transition: border-color .16s, box-shadow .16s;
+            width: 100%;
+        }
+        .comparison-field:focus {
+            border-color: var(--brand-600);
+            box-shadow: 0 0 0 3px rgba(5,150,105,0.12);
+        }
+        .comparison-preview {
+            border-radius: 0.75rem;
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            padding: 10px 12px;
+            font-size: 12px;
+            color: #475569;
+            min-height: 58px;
+        }
+        .comparison-summary-card {
+            border: 1px solid var(--line);
+            border-radius: 0.875rem;
+            background: #fff;
+            padding: 16px;
+        }
+        .comparison-summary-card.is-best {
+            border-color: #a7f3d0;
+            background: linear-gradient(180deg, #ecfdf5, #fff);
+        }
+        .comparison-summary-card.is-worst {
+            border-color: #fecdd3;
+            background: linear-gradient(180deg, #fff1f2, #fff);
+        }
+        .comparison-insight {
+            border: 1px solid #c7d2fe;
+            background: #eef2ff;
+            color: #3730a3;
+            border-radius: 0.875rem;
+            padding: 14px 16px;
+        }
+
+        /* Relatório print */
+        @media print {
+            header, #tab-nav, #alerts-bar, .card:has(#filters-collapse), button { display: none !important; }
+            body { background: white; }
+            .card { box-shadow: none; border: 1px solid #e2e8f0; }
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-700">
+
+<div id="demo-catalog-bar" style="position:relative;z-index:999990;background:#0f172a;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12px;line-height:1.4;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #334155;">
+  <span><strong>Modo demonstração</strong>: ambiente público no navegador com dados 100% fictícios.</span>
+  <a href="../" style="color:#93c5fd;text-decoration:none;font-weight:600;white-space:nowrap;">Voltar ao catálogo</a>
+</div>
+
+
+
+    <!-- HEADER -->
+    <header class="bg-white/90 backdrop-blur-md sticky top-0 z-50 border-b border-slate-200">
+        <div class="max-w-screen-2xl mx-auto px-4 md:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center gap-4 lg:justify-between">
+            <div class="flex items-center gap-x-3.5">
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-11 h-11 object-contain" aria-label="Logo SCIH"><rect width="120" height="120" rx="28" fill="url(#bg_grad_1)"/><path d="M35 60 L50 60 L60 40 L70 80 L80 60 L95 60" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="60" r="6" fill="white"/><defs><linearGradient id="bg_grad_1" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#0284c7"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs></svg>
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight text-slate-900" style="font-family:'Space Grotesk',sans-serif;">Higiene das Mãos</h1>
+                    <p class="text-[11px] font-medium tracking-[0.15em] text-slate-400 uppercase mt-0.5">SCIH · Controle de Infecção — Monitoramento de Adesão</p>
+                </div>
+                <span class="ml-2 hidden sm:inline-flex items-center gap-x-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[11px] font-semibold rounded-full border border-emerald-100">
+                    <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                    TEMPO REAL
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 md:gap-x-4">
+                <button onclick="refreshAllData()"
+                        class="inline-flex items-center gap-x-2 px-3.5 py-2 text-sm font-medium text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-[17px] h-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M20 5v5h-5M4 19v-5h5m10.2-4a8 8 0 0 0-13.7-3L4 9m16 6-1.5 1.9A8 8 0 0 1 4.8 14"/>
+                    </svg>
+                    Atualizar
+                </button>
+                <div class="hidden md:inline-flex items-center gap-x-1.5 bg-slate-100 text-slate-500 text-xs font-medium px-2.5 py-1.5 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    Respostas ao formulário 1
+                </div>
+                <div class="text-right pl-1">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400">Atualizado</div>
+                    <div id="last-update" class="text-sm font-semibold text-slate-700">Agora</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-gradient-line"></div>
+    </header>
+
+    <div class="max-w-screen-2xl mx-auto px-4 md:px-8 py-6">
+
+        <!-- LOADING TOAST -->
+        <div id="loading-screen" class="fixed top-20 right-6 z-[9999] hidden pointer-events-none">
+            <div class="bg-white border border-emerald-100 shadow-xl rounded-xl px-4 py-3 flex items-center gap-3">
+                <div class="loading-spinner w-5 h-5 border-2 border-emerald-200 border-t-emerald-600 rounded-full"></div>
+                <p class="text-sm text-slate-600 font-medium">Atualizando análise...</p>
+            </div>
+        </div>
+
+        <!-- SKELETON -->
+        <div id="skeleton-screen">
+            <div class="h-12 skeleton rounded-xl mb-6"></div>
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-5 mb-8">
+                <div class="skeleton h-[142px]"></div>
+                <div class="skeleton h-[142px]"></div>
+                <div class="skeleton h-[142px]"></div>
+                <div class="skeleton h-[142px]"></div>
+                <div class="skeleton h-[142px]"></div>
+            </div>
+            <div class="skeleton h-20 mb-8 rounded-2xl"></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+                <div class="skeleton h-64 rounded-2xl"></div>
+                <div class="skeleton h-64 rounded-2xl"></div>
+            </div>
+        </div>
+
+        <!-- NAVEGAÇÃO POR ABAS -->
+        <div id="tab-nav" class="hidden mb-6">
+            <div class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 flex items-center gap-1 overflow-x-auto shadow-sm">
+                <button class="tab-btn active" onclick="switchTab('overview')" id="tab-overview">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg>
+                    Visão Geral
+                </button>
+                <button class="tab-btn" onclick="switchTab('comparison')" id="tab-comparison">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+                    Comparativo
+                </button>
+                <button class="tab-btn" onclick="switchTab('reports')" id="tab-reports">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 inline-block mr-1.5 -mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                    Relatórios
+                </button>
+            </div>
+        </div>
+
+        <!-- ======= ABA: VISÃO GERAL ======= -->
+        <div id="tab-content-overview" class="hidden">
+
+            <!-- KPI CARDS -->
+            <div id="kpi-grid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-5 mb-5"></div>
+
+            <!-- BARRA DE ALERTAS -->
+            <div id="alerts-bar" class="hidden mb-6 card px-5 py-3.5 border-amber-200 bg-amber-50/60 fade-up">
+                <div class="flex items-start gap-3 flex-wrap">
+                    <div class="flex items-center gap-1.5 shrink-0 mt-0.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clip-rule="evenodd"/></svg>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Atenção</span>
+                    </div>
+                    <div id="alerts-chips" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- FILTROS -->
+            <div class="card p-5 md:p-7 mb-8 fade-up">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-1">
+                    <button id="filters-toggle" type="button"
+                            class="filter-toggle inline-flex items-center gap-2.5 text-lg font-semibold text-slate-800 text-left"
+                            aria-expanded="true" onclick="toggleFiltersPanel()">
+                        <span class="accent-bar h-5"></span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m21 21-4.35-4.35m1.6-5.15a6.75 6.75 0 11-13.5 0 6.75 6.75 0 0113.5 0z"/>
+                        </svg>
+                        Filtros
+                        <svg xmlns="http://www.w3.org/2000/svg" class="chevron w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                        </svg>
+                    </button>
+                    <span id="filters-summary" class="text-xs text-slate-500">Nenhum filtro selecionado</span>
+                </div>
+
+                <div id="filters-collapse" class="filter-collapse expanded">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 w-full mb-6 mt-5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Período</label>
+                            <input id="dataInicio" type="date" class="border border-slate-200 bg-white rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition w-40">
+                            <span class="text-slate-300">—</span>
+                            <input id="dataFim" type="date" class="border border-slate-200 bg-white rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 transition w-40">
+                        </div>
+                        <div class="flex gap-x-3 items-center">
+                            <button onclick="clearAllFilters()" class="text-xs font-semibold text-slate-400 hover:text-slate-600 px-3 py-2 rounded-lg hover:bg-slate-50 transition">Limpar tudo</button>
+                            <button onclick="applyCurrentFilters()" class="btn-primary px-5 py-2 rounded-lg text-sm font-semibold">Aplicar filtros</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
+                        <div><label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Unidade</label><div id="unidades-panel" class="multi-filter-panel"></div><select id="unidades" multiple class="hidden"></select></div>
+                        <div><label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Categoria Profissional</label><div id="categorias-panel" class="multi-filter-panel"></div><select id="categorias" multiple class="hidden"></select></div>
+                        <div><label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Momento</label><div id="momentos-panel" class="multi-filter-panel"></div><select id="momentos" multiple class="hidden"></select></div>
+                        <div><label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Situação</label><div id="situacoes-panel" class="multi-filter-panel"></div><select id="situacoes" multiple class="hidden"></select></div>
+                        <div><label class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Método</label><div id="metodos-panel" class="multi-filter-panel"></div><select id="metodos" multiple class="hidden"></select></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GRÁFICOS -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-5 mb-10 auto-rows-[minmax(260px,auto)]">
+
+                <div class="card p-6 flex flex-col xl:col-span-2 fade-up fade-up-1">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="accent-bar h-4"></span>
+                            <h3 class="text-[15px] font-semibold text-slate-800">Evolução Temporal por Mês</h3>
+                        </div>
+                        <span id="badge-temporal" class="chart-value-badge hidden"></span>
+                    </div>
+                    <div class="chart-container flex-1"><canvas id="temporalChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col xl:col-span-2 fade-up fade-up-2">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="accent-bar h-4"></span>
+                            <h3 class="text-[15px] font-semibold text-slate-800">Adesão por Momento</h3>
+                        </div>
+                        <span id="badge-momento" class="chart-value-badge hidden"></span>
+                    </div>
+                    <div class="chart-container chart-xlarge flex-1"><canvas id="momentoChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col lg:col-span-2 xl:col-span-2 xl:row-span-2 dashboard-card fade-up fade-up-3">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="accent-bar h-4"></span>
+                            <h3 class="text-[15px] font-semibold text-slate-800">Adesão por Unidade</h3>
+                        </div>
+                        <span id="badge-unidade" class="chart-value-badge hidden"></span>
+                    </div>
+                    <div class="chart-container chart-xxlarge flex-1"><canvas id="unidadeChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col lg:col-span-2 xl:col-span-2 xl:row-span-2 dashboard-card fade-up fade-up-3">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="accent-bar h-4"></span>
+                            <h3 class="text-[15px] font-semibold text-slate-800">Por Categoria Profissional</h3>
+                        </div>
+                        <span id="badge-categoria" class="chart-value-badge hidden"></span>
+                    </div>
+                    <div class="chart-container chart-xxlarge chart-categoria flex-1"><canvas id="categoriaChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col fade-up fade-up-4">
+                    <div class="flex items-center gap-2.5 mb-5"><span class="accent-bar h-4"></span><h3 class="text-[15px] font-semibold text-slate-800">Distribuição por Situação</h3></div>
+                    <div class="chart-container chart-distribuicao flex-1"><canvas id="situacaoChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col fade-up fade-up-4">
+                    <div class="flex items-center gap-2.5 mb-5"><span class="accent-bar h-4"></span><h3 class="text-[15px] font-semibold text-slate-800">Distribuição por Método</h3></div>
+                    <div class="chart-container chart-distribuicao flex-1"><canvas id="metodoChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col fade-up fade-up-5">
+                    <div class="flex items-center gap-2.5 mb-5"><span class="accent-bar h-4"></span><h3 class="text-[15px] font-semibold text-slate-800">Dispensadores de Álcool/Sabão</h3></div>
+                    <div class="chart-container chart-distribuicao flex-1"><canvas id="dispensadoresChart"></canvas></div>
+                </div>
+
+                <div class="card p-6 flex flex-col fade-up fade-up-5">
+                    <div class="flex items-center gap-2.5 mb-5"><span class="accent-bar h-4"></span><h3 class="text-[15px] font-semibold text-slate-800">Profissional sem Adornos</h3></div>
+                    <div class="chart-container chart-distribuicao flex-1"><canvas id="adornosChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- INSIGHTS -->
+            <section class="card p-5 md:p-6 mb-8 fade-up">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 18h6m-5 3h4m-7-9a5 5 0 1110 0c0 1.9-.93 3.57-2.36 4.6-.62.45-1.14 1.13-1.14 1.9V19H10.5v-.5c0-.77-.52-1.45-1.14-1.9A5.64 5.64 0 017 12z"/>
+                        </svg>
+                    </span>
+                    <h2 class="text-[15px] font-semibold text-slate-800">Insights Automáticos</h2>
+                </div>
+                <div id="insights-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+
+            <!-- TABELA -->
+            <section class="card overflow-hidden fade-up">
+                <div class="px-6 md:px-8 py-5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap bg-white">
+                    <div class="flex items-center gap-2.5">
+                        <span class="accent-bar h-4"></span>
+                        <h2 class="text-[15px] font-semibold text-slate-800">Tabela Detalhada</h2>
+                        <span id="table-info" class="text-[11px] font-medium bg-slate-100 text-slate-500 px-2.5 py-1 rounded-full"></span>
+                    </div>
+                    <button onclick="exportToCSV()"
+                            class="inline-flex items-center gap-x-2 px-4 py-2 text-xs font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-800 rounded-lg transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v12m0 0 4-4m-4 4-4-4m-3 9h14"/>
+                        </svg>
+                        Exportar CSV
+                    </button>
+                </div>
+                <div class="table-scroll overflow-auto max-h-[560px]">
+                    <table class="w-full text-sm" id="detail-table">
+                        <thead class="sticky top-0 z-10">
+                            <tr class="border-b border-slate-200 bg-slate-50">
+                                <th class="table-col-sticky text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">DATA/HORA</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">UNIDADE</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">CATEGORIA</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">MOMENTO</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">AÇÃO</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">SITUAÇÃO</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">MÉTODO</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">DISPENSADORES</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">SEM ADORNOS</th>
+                                <th class="text-left px-6 py-3.5 font-semibold text-slate-400 text-[11px] tracking-wider">PREENCHIMENTO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ======= ABA: COMPARATIVO ======= -->
+        <div id="tab-content-comparison" class="hidden">
+            <div class="card p-6 md:p-8 mb-6 fade-up">
+                <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-5 mb-6">
+                    <div class="flex items-start gap-2.5">
+                        <span class="accent-bar h-5 mt-0.5"></span>
+                        <div>
+                            <h2 class="text-lg font-semibold text-slate-800">Comparativo de Períodos</h2>
+                            <p class="text-sm text-slate-500 mt-1">Escolha um tipo de período, configure dois ou mais intervalos e compare a adesão com rótulos claros.</p>
+                        </div>
+                    </div>
+                    <div class="w-full xl:w-72">
+                        <label for="compPeriodType" class="block text-[11px] font-semibold tracking-wide text-slate-500 uppercase mb-1.5">Tipo de período</label>
+                        <select id="compPeriodType" onchange="onComparisonTypeChange()" class="comparison-field">
+                            <option value="day">Dia específico</option>
+                            <option value="week">Semana do mês</option>
+                            <option value="month" selected>Mês específico</option>
+                            <option value="bimester">Bimestre</option>
+                            <option value="quarter">Trimestre</option>
+                            <option value="semester">Semestre</option>
+                            <option value="year">Ano</option>
+                            <option value="custom">Intervalo personalizado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="comparison-periods" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 mb-5"></div>
+
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+                    <p id="comp-helper-text" class="text-xs text-slate-500">Use o botão para comparar mais de dois períodos no mesmo gráfico.</p>
+                    <button type="button" onclick="addComparisonPeriod()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 5v14m7-7H5"/></svg>
+                        Adicionar período
+                    </button>
+                </div>
+                <div id="comp-date-error" class="hidden mb-4 flex items-center gap-2 text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-4 py-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm8.706-1.442c1.146-.573 2.437.463 2.126 1.706l-.709 2.836.042-.02a.75.75 0 0 1 .67 1.34l-.04.022c-1.147.573-2.438-.463-2.127-1.706l.71-2.836-.042.02a.75.75 0 1 1-.671-1.34l.041-.022ZM12 9a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clip-rule="evenodd"/></svg>
+                    <span id="comp-date-error-text">Configure pelo menos dois períodos válidos antes de comparar.</span>
+                </div>
+                <button onclick="runComparison()" class="btn-primary w-full py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 mt-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+                    Comparar Períodos
+                </button>
+            </div>
+
+            <div id="comp-loading" class="hidden text-center py-16">
+                <div class="loading-spinner w-8 h-8 border-2 border-emerald-200 border-t-emerald-600 rounded-full inline-block mb-3"></div>
+                <p class="text-sm text-slate-500">Carregando dados dos dois períodos...</p>
+            </div>
+
+            <div id="comp-results" class="hidden">
+                <div id="comp-period-summary" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-5"></div>
+                <div id="comp-comparison-insights" class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6"></div>
+                <div id="comp-kpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-6"></div>
+                <!-- Gráfico de linha dupla -->
+                <div class="card p-6 mb-6 fade-up">
+                    <div class="flex items-center gap-2.5 mb-5">
+                        <span class="accent-bar h-4"></span>
+                        <h3 id="compTemporalTitle" class="text-[15px] font-semibold text-slate-800">Evolução temporal por período</h3>
+                    </div>
+                    <div class="chart-container chart-comparison"><canvas id="compTemporalChart"></canvas></div>
+                </div>
+                <!-- Barras lado a lado por unidade -->
+                <div class="card p-6 fade-up">
+                    <div class="flex items-center gap-2.5 mb-5">
+                        <span class="accent-bar h-4"></span>
+                        <h3 id="compUnidadeTitle" class="text-[15px] font-semibold text-slate-800">Adesão por unidade nos períodos selecionados</h3>
+                    </div>
+                    <div class="chart-container chart-xxlarge"><canvas id="compUnidadeChart"></canvas></div>
+                </div>
+            </div>
+
+            <div id="comp-empty" class="card text-center py-16 px-8 text-slate-400">
+                <div class="flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-100 mx-auto mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+                </div>
+                <p class="text-base font-semibold text-slate-500 mb-1">Nenhuma comparação carregada</p>
+                <p class="text-sm text-slate-400">Configure os períodos acima e clique em <strong class="font-semibold">Comparar Períodos</strong></p>
+            </div>
+        </div>
+
+        <!-- ======= ABA: RELATÓRIOS ======= -->
+        <div id="tab-content-reports" class="hidden">
+
+            <!-- Resumo hero -->
+            <div id="report-summary" class="card p-8 mb-6 fade-up">
+                <div class="flex flex-col items-center py-8 text-center text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 mb-3 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                    <p class="text-sm font-semibold text-slate-500">Sem dados carregados</p>
+                    <p class="text-xs text-slate-400 mt-1">Acesse <strong class="font-semibold">Visão Geral</strong> para gerar o resumo</p>
+                </div>
+            </div>
+
+            <!-- Exportação — linha de botões simples -->
+            <div class="card p-6 mb-6 fade-up">
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-4">Exportar</p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="printReport()"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/></svg>
+                        Imprimir PDF
+                    </button>
+                    <button onclick="exportToCSV()"
+                            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v12m0 0 4-4m-4 4-4-4m-3 9h14"/></svg>
+                        Exportar CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Insights -->
+            <div class="card p-6 fade-up">
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-4">Análise automática</p>
+                <div id="report-insights" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="md:col-span-2 py-8 text-center text-slate-400">
+                        <p class="text-sm">Carregue os dados na aba <strong class="font-semibold text-slate-500">Visão Geral</strong> para ver a análise</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+
+        // ====================== MODO STANDALONE / DADOS DE EXEMPLO SCIH ======================
+        const RAW_SAMPLE_DATA = [["2026-01-10 10:30:00", "UTI Neonatal", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-01-10 17:22:00", "Pronto Atendimento", "Nutricionista", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-01-10 19:55:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-01-12 11:28:00", "Enfermaria Cirúrgica", "Médico", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-01-13 21:51:00", "Centro Cirúrgico", "Fonoaudiólogo", "4. Após contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-01-14 08:04:00", "Centro Cirúrgico", "Nutricionista", "1. Antes de contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-01-14 13:00:00", "Pediatria", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Não conforme", "Não conforme"], ["2026-01-14 15:08:00", "Pronto Atendimento", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-01-15 09:31:00", "Enfermaria Cirúrgica", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Procedimento iniciado sem higienização", "Conforme", "Conforme"], ["2026-01-16 07:53:00", "Pronto Atendimento", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-01-16 21:44:00", "Pediatria", "Enfermeiro", "4. Após contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-01-18 10:13:00", "UTI Neonatal", "Enfermeiro", "", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-01-19 19:00:00", "Pronto Atendimento", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-01-19 20:34:00", "UTI Adulto", "Médico", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Não conforme", "Conforme"], ["2026-01-20 17:09:00", "Pronto Atendimento", "Fisioterapeuta", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-01-20 22:56:00", "Pediatria", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-01-23 14:03:00", "Pediatria", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Técnica incompleta de fricção", "Conforme", "Conforme"], ["2026-01-23 17:30:00", "Clínica Médica", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-01-24 08:02:00", "Clínica Médica", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-01-26 08:25:00", "Pediatria", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-01-27 11:01:00", "Enfermaria Cirúrgica", "Médico", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Não conforme"], ["2026-01-29 08:03:00", "", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-01-29 14:56:00", "Clínica Médica", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Lavou rapidamente apenas com água", "Conforme", "Conforme"], ["2026-01-30 13:13:00", "Pronto Atendimento", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-01-30 22:04:00", "Pronto Atendimento", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Lavou com sabonete antisséptico e água", "Não conforme", "Conforme"], ["2026-01-31 14:01:00", "Unidade Semi-Intensiva", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-02-01 20:50:00", "Clínica Médica", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Não conforme"], ["2026-02-01 22:55:00", "UTI Adulto", "Fisioterapeuta", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Não conforme"], ["2026-02-02 14:04:00", "Unidade Semi-Intensiva", "Médico", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-02-04 09:59:00", "Pediatria", "Fonoaudiólogo", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-02-05 08:40:00", "Pediatria", "Médico", "", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-02-05 21:40:00", "Enfermaria Cirúrgica", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-02-06 07:41:00", "Centro Cirúrgico", "Nutricionista", "4. Após contato com o paciente", "Não realizado", "Conforme", "Conforme"], ["2026-02-06 08:27:00", "Pronto Atendimento", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-02-07 15:54:00", "Centro Cirúrgico", "Médico", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-02-08 07:28:00", "Clínica Médica", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-02-08 08:42:00", "Pediatria", "Médico", "5. Após contato com áreas próximas ao paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-02-08 13:53:00", "Clínica Médica", "Enfermeiro", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-02-11 16:03:00", "UTI Neonatal", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Não conforme"], ["2026-02-11 19:52:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-02-16 08:20:00", "Centro Cirúrgico", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-02-16 15:26:00", "Pronto Atendimento", "Fonoaudiólogo", "4. Após contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-02-17 07:04:00", "Pronto Atendimento", "Fonoaudiólogo", "4. Após contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Não conforme"], ["2026-02-17 09:00:00", "Pediatria", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-02-17 15:51:00", "UTI Neonatal", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção rápida menor que 10 segundos", "Conforme", "Conforme"], ["2026-02-17 17:44:00", "Pronto Atendimento", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-02-17 22:42:00", "UTI Adulto", "Enfermeiro", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-02-18 10:22:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "1. Antes de contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-02-19 07:16:00", "Pronto Atendimento", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-02-19 14:38:00", "Centro Cirúrgico", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-02-20 17:02:00", "Pediatria", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Não conforme", "Conforme"], ["2026-02-21 13:42:00", "Centro Cirúrgico", "Enfermeiro", "4. Após contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-02-22 10:07:00", "Pediatria", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-02-23 11:24:00", "Centro Cirúrgico", "Técnico de Enfermagem", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Não conforme", "Conforme"], ["2026-02-23 14:42:00", "UTI Neonatal", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Não realizado", "Conforme", "Conforme"], ["2026-02-24 19:36:00", "Pronto Atendimento", "Nutricionista", "1. Antes de contato com o paciente", "Higienização com água e sabão", "Não conforme", "Conforme"], ["2026-02-26 10:14:00", "UTI Adulto", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-02-26 13:38:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-02-26 13:52:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "1. Antes de contato com o paciente", "Técnica incompleta de fricção", "Conforme", "Conforme"], ["2026-02-28 10:56:00", "Centro Cirúrgico", "Técnico de Enfermagem", "4. Após contato com o paciente", "", "Conforme", "Conforme"], ["2026-03-01 07:25:00", "Enfermaria Cirúrgica", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-03-01 22:45:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-03-02 21:18:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-03-04 11:26:00", "UTI Neonatal", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-03-05 21:27:00", "Pronto Atendimento", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-03-06 14:08:00", "Clínica Médica", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-03-08 07:47:00", "Clínica Médica", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-03-08 13:56:00", "Clínica Médica", "Fisioterapeuta", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Não conforme"], ["2026-03-09 11:49:00", "Enfermaria Cirúrgica", "Nutricionista", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-03-09 21:52:00", "Centro Cirúrgico", "Médico", "1. Antes de contato com o paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-03-10 14:28:00", "Pediatria", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-03-10 19:13:00", "Unidade Semi-Intensiva", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-03-12 22:43:00", "Pediatria", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Procedimento iniciado sem higienização", "Conforme", "Conforme"], ["2026-03-13 22:52:00", "Unidade Semi-Intensiva", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-03-14 11:05:00", "Centro Cirúrgico", "Médico", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Não conforme"], ["2026-03-15 19:55:00", "Unidade Semi-Intensiva", "Enfermeiro", "1. Antes de contato com o paciente", "Fricção alcoólica conforme técnica correta", "Não conforme", "Conforme"], ["2026-03-15 20:26:00", "UTI Neonatal", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-03-17 16:16:00", "Centro Cirúrgico", "Enfermeiro", "1. Antes de contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-03-18 08:58:00", "Clínica Médica", "Médico", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-03-18 17:24:00", "Centro Cirúrgico", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-03-21 07:35:00", "Centro Cirúrgico", "Técnico de Enfermagem", "4. Após contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-03-22 10:17:00", "UTI Neonatal", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-03-23 13:19:00", "Pediatria", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-03-23 20:17:00", "UTI Neonatal", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-03-24 11:08:00", "Pronto Atendimento", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-03-24 13:55:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-03-24 14:55:00", "Centro Cirúrgico", "Enfermeiro", "4. Após contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-03-25 10:33:00", "Pediatria", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-03-26 10:06:00", "Centro Cirúrgico", "Médico", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-03-26 22:38:00", "Clínica Médica", "Médico", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-03-28 14:39:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-03-28 15:02:00", "Centro Cirúrgico", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-03-28 15:04:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-03-29 15:59:00", "Clínica Médica", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-03-29 20:13:00", "UTI Neonatal", "Técnico de Enfermagem", "4. Após contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-03-30 14:41:00", "UTI Neonatal", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Lavou rapidamente apenas com água", "Conforme", "Conforme"], ["2026-03-31 08:28:00", "Enfermaria Cirúrgica", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-04-01 08:19:00", "Pediatria", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-04-01 20:55:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Omitido durante atendimento", "Conforme", "Conforme"], ["2026-04-02 22:12:00", "Centro Cirúrgico", "Médico", "1. Antes de contato com o paciente", "Não realizado", "Conforme", "Conforme"], ["2026-04-03 21:51:00", "Centro Cirúrgico", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-04-04 11:58:00", "Unidade Semi-Intensiva", "Médico", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-04-05 08:36:00", "", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-04-05 20:28:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Não foi realizada higienização", "Conforme", "Não conforme"], ["2026-04-08 07:15:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-04-08 09:13:00", "Pronto Atendimento", "Fisioterapeuta", "1. Antes de contato com o paciente", "Enxágue incompleto", "Conforme", "Conforme"], ["2026-04-08 15:58:00", "Enfermaria Cirúrgica", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Omitido durante atendimento", "Conforme", "Conforme"], ["2026-04-15 07:47:00", "Enfermaria Cirúrgica", "Médico", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-04-15 15:33:00", "Pediatria", "Nutricionista", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-04-16 13:38:00", "Unidade Semi-Intensiva", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Lavou com sabonete antisséptico e água", "Não conforme", "Conforme"], ["2026-04-16 20:15:00", "Pediatria", "Fisioterapeuta", "4. Após contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-04-17 17:16:00", "Centro Cirúrgico", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-04-17 20:07:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-04-21 15:37:00", "Pediatria", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-04-22 08:08:00", "UTI Neonatal", "Técnico de Enfermagem", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-04-22 20:19:00", "Pediatria", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-04-24 13:20:00", "Pediatria", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-04-24 14:32:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-04-24 21:09:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Não realizado", "Conforme", "Conforme"], ["2026-04-25 10:26:00", "Clínica Médica", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-04-28 09:42:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-04-29 22:25:00", "", "Fisioterapeuta", "4. Após contato com o paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-05-01 21:55:00", "UTI Adulto", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-05-02 09:32:00", "Unidade Semi-Intensiva", "Enfermeiro", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-05-02 14:38:00", "UTI Adulto", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-05-02 15:14:00", "", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Não conforme"], ["2026-05-05 09:09:00", "UTI Neonatal", "Médico", "1. Antes de contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-05-05 11:54:00", "Centro Cirúrgico", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "", "Conforme", "Conforme"], ["2026-05-05 13:33:00", "Clínica Médica", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Omitido durante atendimento", "Conforme", "Conforme"], ["2026-05-06 10:01:00", "Pronto Atendimento", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-05-07 14:36:00", "Pronto Atendimento", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Não conforme", "Conforme"], ["2026-05-08 15:40:00", "Clínica Médica", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-05-09 11:50:00", "Pronto Atendimento", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-05-10 07:00:00", "UTI Neonatal", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-05-11 11:42:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-05-12 07:15:00", "UTI Neonatal", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-05-12 11:07:00", "Centro Cirúrgico", "Médico", "2. Antes da realização de procedimento asséptico", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-05-12 11:25:00", "Centro Cirúrgico", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Não realizado", "Conforme", "Conforme"], ["2026-05-12 11:28:00", "UTI Neonatal", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-05-12 14:40:00", "Unidade Semi-Intensiva", "Enfermeiro", "1. Antes de contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-05-13 20:42:00", "UTI Neonatal", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-05-14 15:23:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-05-15 09:29:00", "Pediatria", "Médico", "5. Após contato com áreas próximas ao paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-05-16 11:35:00", "Clínica Médica", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-05-16 11:55:00", "UTI Adulto", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-05-16 15:22:00", "Centro Cirúrgico", "Médico", "2. Antes da realização de procedimento asséptico", "Uso de solução alcoólica", "Conforme", "Não conforme"], ["2026-05-16 20:04:00", "UTI Neonatal", "Médico", "2. Antes da realização de procedimento asséptico", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-05-17 11:10:00", "UTI Neonatal", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-05-17 20:04:00", "Enfermaria Cirúrgica", "Médico", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Não conforme", "Não conforme"], ["2026-05-20 10:21:00", "UTI Neonatal", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-05-21 19:14:00", "Unidade Semi-Intensiva", "Médico", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-05-22 13:17:00", "Clínica Médica", "Nutricionista", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-05-22 14:25:00", "Pediatria", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Fricção rápida menor que 10 segundos", "Conforme", "Conforme"], ["2026-05-22 20:51:00", "Centro Cirúrgico", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-05-23 22:11:00", "UTI Adulto", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-05-24 22:33:00", "Pronto Atendimento", "Médico", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-05-26 13:19:00", "UTI Adulto", "Médico", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-05-26 15:15:00", "Centro Cirúrgico", "Enfermeiro", "1. Antes de contato com o paciente", "Fricção alcoólica conforme técnica correta", "Não conforme", "Não conforme"], ["2026-05-26 16:52:00", "UTI Adulto", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-05-27 17:02:00", "Centro Cirúrgico", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Procedimento iniciado sem higienização", "Não conforme", "Conforme"], ["2026-05-27 19:26:00", "Pediatria", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Não realizado", "Conforme", "Conforme"], ["2026-05-27 20:56:00", "UTI Neonatal", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-05-30 11:07:00", "Pediatria", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Não conforme", "Conforme"], ["2026-05-30 14:57:00", "Pediatria", "Médico", "4. Após contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-06-02 07:51:00", "Unidade Semi-Intensiva", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Fricção rápida menor que 10 segundos", "Conforme", "Conforme"], ["2026-06-02 15:56:00", "Centro Cirúrgico", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-06-02 16:36:00", "", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-06-04 07:24:00", "UTI Adulto", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-06-05 19:45:00", "Pediatria", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-06-09 14:10:00", "Unidade Semi-Intensiva", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-06-09 15:32:00", "Pediatria", "Enfermeiro", "1. Antes de contato com o paciente", "Higienização com água e sabão", "Conforme", "Não conforme"], ["2026-06-10 10:23:00", "Centro Cirúrgico", "Médico", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-06-11 10:09:00", "Pronto Atendimento", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Não conforme"], ["2026-06-11 11:29:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "2. Antes da realização de procedimento asséptico", "Omitido durante atendimento", "Conforme", "Conforme"], ["2026-06-11 22:37:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "4. Após contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-06-12 08:25:00", "UTI Adulto", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-06-13 10:33:00", "Pronto Atendimento", "Fonoaudiólogo", "4. Após contato com o paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-06-13 15:15:00", "Pediatria", "Médico", "4. Após contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-06-14 11:17:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-06-14 16:35:00", "Pronto Atendimento", "Fonoaudiólogo", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-06-14 22:45:00", "UTI Adulto", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-06-16 17:47:00", "Clínica Médica", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-06-17 20:21:00", "Pronto Atendimento", "Médico", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-06-18 16:00:00", "Pediatria", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Não foi realizada higienização", "Não conforme", "Conforme"], ["2026-06-18 20:07:00", "Clínica Médica", "Médico", "5. Após contato com áreas próximas ao paciente", "Enxágue incompleto", "Conforme", "Conforme"], ["2026-06-19 14:38:00", "UTI Neonatal", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-06-19 14:47:00", "", "Enfermeiro", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Não conforme", "Conforme"], ["2026-06-20 08:31:00", "UTI Adulto", "Enfermeiro", "4. Após contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Não conforme"], ["2026-06-20 08:47:00", "Centro Cirúrgico", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Não conforme", "Conforme"], ["2026-06-20 14:17:00", "UTI Neonatal", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-06-20 21:25:00", "Enfermaria Cirúrgica", "Médico", "4. Após contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-06-23 10:19:00", "Centro Cirúrgico", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-06-23 15:28:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-06-24 07:01:00", "Centro Cirúrgico", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Não conforme"], ["2026-06-25 09:51:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-06-25 21:36:00", "UTI Neonatal", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-06-26 10:29:00", "Enfermaria Cirúrgica", "Médico", "4. Após contato com o paciente", "Enxágue incompleto", "Conforme", "Conforme"], ["2026-06-26 17:46:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-06-27 15:21:00", "Pediatria", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-06-27 19:07:00", "Pediatria", "Médico", "4. Após contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-06-28 11:03:00", "Pronto Atendimento", "Nutricionista", "4. Após contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-06-28 16:27:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "4. Após contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-06-28 17:20:00", "UTI Neonatal", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-06-28 17:54:00", "UTI Neonatal", "Nutricionista", "1. Antes de contato com o paciente", "Não foi realizada higienização", "Conforme", "Não conforme"], ["2026-06-30 08:52:00", "Pronto Atendimento", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Não conforme", "Conforme"], ["2026-07-02 16:33:00", "UTI Neonatal", "Técnico de Enfermagem", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-07-10 09:41:00", "UTI Adulto", "Nutricionista", "4. Após contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-07-12 15:34:00", "Unidade Semi-Intensiva", "Médico", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-07-12 17:01:00", "Enfermaria Cirúrgica", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Enxágue incompleto", "Conforme", "Conforme"], ["2026-07-12 22:04:00", "Pediatria", "Fisioterapeuta", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-07-12 22:22:00", "Clínica Médica", "Enfermeiro", "4. Após contato com o paciente", "Enxágue incompleto", "Conforme", "Conforme"], ["2026-07-13 11:15:00", "Unidade Semi-Intensiva", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-07-14 08:58:00", "UTI Neonatal", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-07-14 17:12:00", "UTI Neonatal", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Fricção rápida menor que 10 segundos", "Conforme", "Conforme"], ["2026-07-15 19:46:00", "Pronto Atendimento", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-07-17 15:31:00", "Enfermaria Cirúrgica", "Nutricionista", "1. Antes de contato com o paciente", "Não realizado", "Conforme", "Conforme"], ["2026-07-18 08:32:00", "Enfermaria Cirúrgica", "Enfermeiro", "4. Após contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-07-18 13:28:00", "UTI Neonatal", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Não conforme", "Conforme"], ["2026-07-19 08:43:00", "Pronto Atendimento", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Omitido durante atendimento", "Conforme", "Conforme"], ["2026-07-19 11:37:00", "Clínica Médica", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Não realizado", "Conforme", "Conforme"], ["2026-07-20 07:39:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-07-20 14:44:00", "Unidade Semi-Intensiva", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-07-20 16:41:00", "Clínica Médica", "Médico", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-07-23 09:08:00", "Clínica Médica", "Médico", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-07-23 09:52:00", "Pronto Atendimento", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-07-23 19:47:00", "Centro Cirúrgico", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-07-24 21:52:00", "Centro Cirúrgico", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-07-26 16:28:00", "Clínica Médica", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Enxágue incompleto", "Conforme", "Não conforme"], ["2026-07-30 16:08:00", "Pronto Atendimento", "Enfermeiro", "1. Antes de contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-07-30 16:29:00", "Pronto Atendimento", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-07-31 11:00:00", "UTI Adulto", "Nutricionista", "4. Após contato com o paciente", "Procedimento iniciado sem higienização", "Conforme", "Conforme"], ["2026-07-31 17:06:00", "Enfermaria Cirúrgica", "Médico", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-08-01 08:23:00", "Pediatria", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-08-01 13:18:00", "Unidade Semi-Intensiva", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-08-01 21:31:00", "Centro Cirúrgico", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-08-01 22:51:00", "Enfermaria Cirúrgica", "Enfermeiro", "", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-08-03 07:25:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-03 22:48:00", "UTI Adulto", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-08-04 07:14:00", "Pronto Atendimento", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-08-06 10:06:00", "UTI Neonatal", "Fonoaudiólogo", "4. Após contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Não conforme"], ["2026-08-07 16:01:00", "UTI Adulto", "Técnico de Enfermagem", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-08-07 17:57:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-07 19:31:00", "Centro Cirúrgico", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Lavagem simples com água e sabonete", "Conforme", "Não conforme"], ["2026-08-08 07:17:00", "Centro Cirúrgico", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-08-08 15:02:00", "UTI Neonatal", "Médico", "", "Higienização com água e sabão", "Não conforme", "Conforme"], ["2026-08-09 13:52:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-11 17:41:00", "UTI Neonatal", "Fisioterapeuta", "4. Após contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-08-12 10:20:00", "Pronto Atendimento", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-08-13 13:34:00", "", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Não conforme", "Conforme"], ["2026-08-14 20:08:00", "Unidade Semi-Intensiva", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-16 08:18:00", "", "Fisioterapeuta", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-08-17 14:27:00", "", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-20 08:48:00", "UTI Neonatal", "Técnico de Enfermagem", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-08-21 14:47:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-22 07:08:00", "UTI Neonatal", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Não realizado", "Conforme", "Conforme"], ["2026-08-23 15:00:00", "Pediatria", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-08-24 14:17:00", "Pronto Atendimento", "Nutricionista", "1. Antes de contato com o paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-08-24 19:16:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-25 10:54:00", "Enfermaria Cirúrgica", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Técnica incompleta de fricção", "Conforme", "Conforme"], ["2026-08-27 22:58:00", "Pediatria", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Não conforme"], ["2026-08-28 10:48:00", "Unidade Semi-Intensiva", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-08-28 15:14:00", "Enfermaria Cirúrgica", "Nutricionista", "4. Após contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-08-29 13:04:00", "", "Enfermeiro", "1. Antes de contato com o paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-08-30 19:34:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-08-30 19:53:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "3. Após risco de exposição a fluidos corporais", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-08-31 07:58:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-09-03 19:51:00", "Clínica Médica", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-09-05 11:14:00", "Clínica Médica", "Nutricionista", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-09-05 13:26:00", "UTI Neonatal", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-09-07 22:12:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-09-09 08:05:00", "UTI Neonatal", "Enfermeiro", "4. Após contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-09-09 20:42:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-09-10 19:45:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-09-11 08:52:00", "UTI Neonatal", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Não conforme"], ["2026-09-11 21:26:00", "Centro Cirúrgico", "Enfermeiro", "2. Antes da realização de procedimento asséptico", "Higienização com água e sabão", "Conforme", "Não conforme"], ["2026-09-12 16:26:00", "Pediatria", "Nutricionista", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-09-12 17:25:00", "Pediatria", "Nutricionista", "1. Antes de contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-09-12 19:11:00", "", "Enfermeiro", "4. Após contato com o paciente", "Lavou com sabonete antisséptico e água", "Não conforme", "Conforme"], ["2026-09-14 08:15:00", "Pediatria", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Técnica incompleta de fricção", "Conforme", "Conforme"], ["2026-09-14 21:36:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-09-17 17:28:00", "Centro Cirúrgico", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-09-17 19:16:00", "UTI Neonatal", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-09-18 08:30:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-09-18 15:10:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-09-19 07:23:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Não realizado", "Conforme", "Não conforme"], ["2026-09-19 14:22:00", "Pediatria", "Enfermeiro", "4. Após contato com o paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-09-19 15:48:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Técnica incompleta de fricção", "Conforme", "Conforme"], ["2026-09-20 07:22:00", "Pediatria", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-09-21 20:27:00", "Centro Cirúrgico", "Fisioterapeuta", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-09-22 19:38:00", "UTI Neonatal", "Nutricionista", "1. Antes de contato com o paciente", "Procedimento iniciado sem higienização", "Conforme", "Conforme"], ["2026-09-24 22:44:00", "Pediatria", "Fisioterapeuta", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-09-26 17:12:00", "Centro Cirúrgico", "Médico", "2. Antes da realização de procedimento asséptico", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-09-26 21:32:00", "UTI Adulto", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-09-27 16:31:00", "Clínica Médica", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-09-27 20:56:00", "Centro Cirúrgico", "Enfermeiro", "3. Após risco de exposição a fluidos corporais", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-09-28 20:33:00", "Pronto Atendimento", "Técnico de Enfermagem", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-10-02 15:09:00", "Centro Cirúrgico", "Médico", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-10-03 11:39:00", "Centro Cirúrgico", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-10-04 19:17:00", "Unidade Semi-Intensiva", "Técnico de Enfermagem", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-10-06 08:41:00", "", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Omitido durante atendimento", "Não conforme", "Conforme"], ["2026-10-08 16:38:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Não foi realizada higienização", "Conforme", "Conforme"], ["2026-10-09 21:08:00", "Centro Cirúrgico", "Fonoaudiólogo", "4. Após contato com o paciente", "Uso de solução alcoólica", "Não conforme", "Não conforme"], ["2026-10-10 07:58:00", "Pediatria", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-10-10 08:32:00", "Centro Cirúrgico", "Nutricionista", "5. Após contato com áreas próximas ao paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-10-10 14:20:00", "Unidade Semi-Intensiva", "Nutricionista", "1. Antes de contato com o paciente", "Lavou com sabonete antisséptico e água", "Não conforme", "Conforme"], ["2026-10-10 19:22:00", "Clínica Médica", "Médico", "3. Após risco de exposição a fluidos corporais", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-10-10 19:50:00", "Unidade Semi-Intensiva", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-10-11 09:23:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "4. Após contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-10-11 13:01:00", "UTI Neonatal", "Médico", "2. Antes da realização de procedimento asséptico", "Lavou rapidamente apenas com água", "Conforme", "Conforme"], ["2026-10-12 20:58:00", "Centro Cirúrgico", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-10-15 15:16:00", "UTI Adulto", "Fonoaudiólogo", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-10-15 20:19:00", "UTI Adulto", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Higienização com água e sabão", "Conforme", "Não conforme"], ["2026-10-18 09:59:00", "Clínica Médica", "Técnico de Enfermagem", "4. Após contato com o paciente", "", "Conforme", "Conforme"], ["2026-10-18 16:18:00", "Clínica Médica", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-10-19 19:37:00", "Centro Cirúrgico", "Fisioterapeuta", "4. Após contato com o paciente", "Higienização com água e sabão", "Conforme", "Conforme"], ["2026-10-20 08:38:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "1. Antes de contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-10-20 09:17:00", "Clínica Médica", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-10-20 10:37:00", "Pronto Atendimento", "Enfermeiro", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-10-20 16:22:00", "Pediatria", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-10-21 19:45:00", "Unidade Semi-Intensiva", "Fisioterapeuta", "2. Antes da realização de procedimento asséptico", "Não realizado", "Conforme", "Conforme"], ["2026-10-22 13:48:00", "Centro Cirúrgico", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-10-24 20:56:00", "Enfermaria Cirúrgica", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-10-24 21:52:00", "", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-10-25 08:04:00", "Pronto Atendimento", "Nutricionista", "3. Após risco de exposição a fluidos corporais", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-10-25 10:36:00", "Pediatria", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Não conforme"], ["2026-10-26 10:04:00", "Pronto Atendimento", "Nutricionista", "2. Antes da realização de procedimento asséptico", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Não conforme"], ["2026-10-26 19:25:00", "UTI Neonatal", "Fisioterapeuta", "1. Antes de contato com o paciente", "Uso de solução alcoólica", "Conforme", "Conforme"], ["2026-10-26 22:31:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "1. Antes de contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-10-28 10:37:00", "UTI Adulto", "Nutricionista", "1. Antes de contato com o paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-10-30 14:54:00", "UTI Adulto", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Não conforme", "Conforme"], ["2026-11-03 08:32:00", "Centro Cirúrgico", "Fonoaudiólogo", "4. Após contato com o paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Conforme"], ["2026-11-05 15:32:00", "Centro Cirúrgico", "Enfermeiro", "5. Após contato com áreas próximas ao paciente", "Fricção alcoólica conforme técnica correta", "Conforme", "Não conforme"], ["2026-11-06 08:22:00", "Enfermaria Cirúrgica", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-11-06 10:15:00", "UTI Adulto", "Fonoaudiólogo", "5. Após contato com áreas próximas ao paciente", "Fricção de mãos com álcool em gel", "Conforme", "Conforme"], ["2026-11-07 10:35:00", "UTI Adulto", "Técnico de Enfermagem", "5. Após contato com áreas próximas ao paciente", "Lavagem simples com água e sabonete", "Conforme", "Conforme"], ["2026-11-07 14:19:00", "UTI Adulto", "Nutricionista", "1. Antes de contato com o paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-11-07 20:22:00", "Pediatria", "Fisioterapeuta", "5. Após contato com áreas próximas ao paciente", "Fricção com álcool em gel 70%", "Conforme", "Conforme"], ["2026-11-09 16:11:00", "UTI Adulto", "Fonoaudiólogo", "4. Após contato com o paciente", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"], ["2026-11-11 15:33:00", "Clínica Médica", "Nutricionista", "1. Antes de contato com o paciente", "Lavou com sabonete antisséptico e água", "Conforme", "Conforme"], ["2026-11-11 16:10:00", "Enfermaria Cirúrgica", "Fonoaudiólogo", "3. Após risco de exposição a fluidos corporais", "Lavagem das mãos com água e sabonete líquido", "Conforme", "Conforme"]];
+
+        const LOWERCASE_CONNECTORS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o']);
+        const UPPERCASE_ACRONYMS = new Set(['uti', 'scih', 'cme', 'cc', 'oms', 'Hospital Modelo']);
+
+        function toDisplayCase(str) {
+            if (!str) return 'Não informado';
+            const normalized = String(str).replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-BR');
+            if (!normalized) return 'Não informado';
+            return normalized.split(' ').map((word, idx) => {
+                if (!word) return word;
+                if (UPPERCASE_ACRONYMS.has(word)) return word.toUpperCase();
+                if (LOWERCASE_CONNECTORS.has(word) && idx > 0) return word;
+                return word.charAt(0).toLocaleUpperCase('pt-BR') + word.slice(1);
+            }).join(' ');
+        }
+
+        function normalizeComparableText(value) {
+            return String(value || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .toLocaleLowerCase('pt-BR')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function normalizeConformityStatus(value) {
+            const normalized = normalizeComparableText(value);
+            if (!normalized) return 'Não informado';
+            if (normalized === 'conforme') return 'Conforme';
+            if (normalized === 'nao conforme') return 'Não conforme';
+            if (normalized === 'nao se aplica' || normalized === 'nao aplicavel') return 'Não se aplica';
+            return toDisplayCase(value);
+        }
+
+        function normalizeActionText(acao) {
+            return normalizeComparableText(acao);
+        }
+
+        function classifyAction(acao) {
+            const normalized = normalizeActionText(acao);
+            if (!normalized) {
+                return { situacao: 'Incompleto', metodo: 'Não informado' };
+            }
+            const isNotDone = normalized.includes('nao realizado') ||
+                normalized.includes('nao foi') ||
+                normalized.includes('omit') ||
+                normalized.includes('recus');
+            if (isNotDone) {
+                return { situacao: 'Não realizado', metodo: 'Não realizado' };
+            }
+            const usedSoapAndWater = normalized.includes('agua') ||
+                normalized.includes('sabao') ||
+                normalized.includes('sabonete') ||
+                normalized.includes('lavagem') ||
+                normalized.includes('lavou');
+            if (usedSoapAndWater) {
+                return { situacao: 'Realizado', metodo: 'Água e sabonete' };
+            }
+            const usedAlcohol = normalized.includes('alcool') ||
+                normalized.includes('friccao') ||
+                normalized.includes('gel');
+            if (usedAlcohol) {
+                return { situacao: 'Realizado', metodo: 'Fricção com álcool' };
+            }
+            if (normalized.includes('realizado')) {
+                return { situacao: 'Realizado', metodo: 'Realizado sem método detalhado' };
+            }
+            return { situacao: 'Incompleto', metodo: 'Não informado' };
+        }
+
+        function localNormalizeRecords(rawData) {
+            const records = [];
+            for (let i = 0; i < rawData.length; i++) {
+                const row = rawData[i];
+                const dateStr = String(row[0]).replace(' ', 'T');
+                const timestamp = row[0] ? new Date(dateStr) : null;
+                if (!timestamp || isNaN(timestamp.getTime())) continue;
+
+                let unidade = String(row[1] || '').trim();
+                let categoria = String(row[2] || '').trim();
+                let momento = String(row[3] || '').trim();
+                let acaoRaw = String(row[4] || '').trim();
+                const dispensadores = normalizeConformityStatus(row[5]);
+                const adornos = normalizeConformityStatus(row[6]);
+
+                unidade = toDisplayCase(unidade);
+                categoria = toDisplayCase(categoria);
+                momento = toDisplayCase(momento);
+                const acao = acaoRaw || 'Não informado';
+
+                const actionClassification = classifyAction(acaoRaw);
+                const situacao = actionClassification.situacao;
+                const metodo = actionClassification.metodo;
+
+                const preenchimento = (unidade !== 'Não informado' &&
+                    categoria !== 'Não informado' &&
+                    momento !== 'Não informado' &&
+                    acao !== 'Não informado') ? 'Completo' : 'Incompleto';
+
+                records.push({
+                    data: timestamp,
+                    unidade: unidade,
+                    categoria: categoria,
+                    momento: momento,
+                    acao: acao,
+                    situacao: situacao,
+                    metodo: metodo,
+                    dispensadores: dispensadores,
+                    adornos: adornos,
+                    preenchimento: preenchimento
+                });
+            }
+            return records;
+        }
+
+        function localApplyFilters(records, filters) {
+            filters = filters || {};
+            const startDate = (filters.dataInicio && !isNaN(new Date(filters.dataInicio).getTime())) ? new Date(filters.dataInicio) : null;
+            const endDate = (filters.dataFim && !isNaN(new Date(filters.dataFim).getTime())) ? new Date(filters.dataFim) : null;
+
+            if (endDate) {
+                endDate.setHours(23, 59, 59, 999);
+            }
+
+            const units = filters.unidades && filters.unidades.length ? new Set(filters.unidades) : null;
+            const categories = filters.categorias && filters.categorias.length ? new Set(filters.categorias) : null;
+            const moments = filters.momentos && filters.momentos.length ? new Set(filters.momentos) : null;
+            const situations = filters.situacoes && filters.situacoes.length ? new Set(filters.situacoes) : null;
+            const methods = filters.metodos && filters.metodos.length ? new Set(filters.metodos) : null;
+            const fillStatus = filters.preenchimentos && filters.preenchimentos.length ? new Set(filters.preenchimentos) : null;
+
+            return records.filter(record => {
+                if (startDate && record.data < startDate) return false;
+                if (endDate && record.data > endDate) return false;
+                if (units && !units.has(record.unidade)) return false;
+                if (categories && !categories.has(record.categoria)) return false;
+                if (moments && !moments.has(record.momento)) return false;
+                if (situations && !situations.has(record.situacao)) return false;
+                if (methods && !methods.has(record.metodo)) return false;
+                if (fillStatus && !fillStatus.has(record.preenchimento)) return false;
+                return true;
+            });
+        }
+
+        function localBuildKPIs(filtered) {
+            const total = filtered.length;
+            if (total === 0) {
+                return {
+                    totalObservacoes: 0,
+                    totalRealizado: 0,
+                    totalNaoRealizado: 0,
+                    totalIncompleto: 0,
+                    adesaoGeral: 0,
+                    taxaNaoRealizacao: 0,
+                    taxaPreenchimentoCompleto: 0,
+                    taxaPreenchimentoIncompleto: 0
+                };
+            }
+
+            let realizado = 0;
+            let naoRealizado = 0;
+            let incompleto = 0;
+            let completos = 0;
+
+            for (const record of filtered) {
+                if (record.situacao === 'Realizado') realizado++;
+                else if (record.situacao === 'Não realizado') naoRealizado++;
+                else incompleto++;
+
+                if (record.preenchimento === 'Completo') completos++;
+            }
+
+            const adesaoGeral = Math.round((realizado / total) * 100) || 0;
+            const taxaNaoRealizacao = Math.round((naoRealizado / total) * 100) || 0;
+            const taxaPreenchimentoCompleto = Math.round((completos / total) * 100) || 0;
+
+            return {
+                totalObservacoes: total,
+                totalRealizado: realizado,
+                totalNaoRealizado: naoRealizado,
+                totalIncompleto: incompleto,
+                adesaoGeral: adesaoGeral,
+                taxaNaoRealizacao: taxaNaoRealizacao,
+                taxaPreenchimentoCompleto: taxaPreenchimentoCompleto,
+                taxaPreenchimentoIncompleto: 100 - taxaPreenchimentoCompleto
+            };
+        }
+
+        function localBuildChartData(filtered) {
+            return {
+                temporal: localBuildTemporalData(filtered),
+                porUnidade: localBuildGroupData(filtered, 'unidade'),
+                porCategoria: localBuildGroupData(filtered, 'categoria'),
+                porMomento: localBuildGroupData(filtered, 'momento'),
+                distribuicaoSituacao: localBuildPieData(filtered, 'situacao'),
+                distribuicaoMetodo: localBuildPieData(filtered, 'metodo'),
+                distribuicaoDispensadores: localBuildPieData(filtered, 'dispensadores'),
+                distribuicaoAdornos: localBuildPieData(filtered, 'adornos')
+            };
+        }
+
+        function localBuildTemporalData(filtered) {
+            const groups = {};
+            const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            filtered.forEach(r => {
+                const key = `${r.data.getFullYear()}-${String(r.data.getMonth() + 1).padStart(2, '0')}`;
+                if (!groups[key]) groups[key] = { total: 0, realizado: 0 };
+                groups[key].total++;
+                if (r.situacao === 'Realizado') groups[key].realizado++;
+            });
+
+            const labels = Object.keys(groups).sort();
+            const formattedLabels = labels.map(key => {
+                const [year, month] = key.split('-');
+                const monthIndex = Number(month) - 1;
+                const monthName = monthNames[monthIndex] || month;
+                return `${monthName}/${year.slice(-2)}`;
+            });
+
+            return {
+                labels: formattedLabels,
+                adesao: labels.map(k => groups[k].total ? Math.round((groups[k].realizado / groups[k].total) * 100) : 0)
+            };
+        }
+
+        function localBuildGroupData(filtered, key) {
+            const groups = {};
+            filtered.forEach(r => {
+                const val = r[key] || 'Não informado';
+                if (!groups[val]) groups[val] = { total: 0, realizado: 0 };
+                groups[val].total++;
+                if (r.situacao === 'Realizado') groups[val].realizado++;
+            });
+
+            const labels = Object.keys(groups).sort();
+            return {
+                labels: labels,
+                adesaoPercent: labels.map(l => groups[l].total ? Math.round((groups[l].realizado / groups[l].total) * 100) : 0)
+            };
+        }
+
+        function localBuildPieData(filtered, key) {
+            const counts = {};
+            filtered.forEach(r => {
+                counts[r[key]] = (counts[r[key]] || 0) + 1;
+            });
+
+            let labels;
+            if (key === 'situacao') {
+                const situacaoOrder = ['Realizado', 'Não realizado', 'Incompleto'];
+                labels = situacaoOrder.filter(label => counts[label] !== undefined);
+            } else if (key === 'metodo') {
+                const metodoOrder = ['Água e sabonete', 'Fricção com álcool', 'Não realizado', 'Realizado sem método detalhado', 'Não informado'];
+                labels = metodoOrder.filter(label => counts[label] !== undefined);
+            } else if (key === 'dispensadores' || key === 'adornos') {
+                const conformityOrder = ['Conforme', 'Não conforme'];
+                labels = conformityOrder.filter(label => counts[label] !== undefined);
+            } else {
+                labels = Object.keys(counts);
+            }
+
+            return {
+                labels: labels,
+                data: labels.map(l => counts[l] || 0)
+            };
+        }
+
+        function localBuildInsights(kpis, filtered, allRecords) {
+            const list = [];
+            if (kpis.adesaoGeral >= 85) list.push('Excelente adesão institucional. Acima do padrão institucional/OMS.');
+            else if (kpis.adesaoGeral >= 70) list.push('Adesão boa. Dentro das metas institucionais.');
+            else if (kpis.adesaoGeral >= 50) list.push('Adesão moderada. Recomenda-se ação corretiva.');
+            else list.push('Adesão crítica. Intervenção urgente necessária.');
+
+            list.push(`Foram processados <strong>${kpis.totalObservacoes}</strong> registros válidos.`);
+
+            if (filtered.length > 0) {
+                const unitData = localBuildGroupData(filtered, 'unidade');
+                if (unitData.labels.length > 0) {
+                    const maxIdx = unitData.adesaoPercent.indexOf(Math.max(...unitData.adesaoPercent));
+                    list.push(`Melhor unidade: <strong>${unitData.labels[maxIdx]}</strong> (${unitData.adesaoPercent[maxIdx]}%)`);
+                }
+            }
+
+            if (kpis.taxaPreenchimentoCompleto < 85) {
+                list.push('Atenção: Alta taxa de preenchimento incompleto. Verificar qualidade do formulário.');
+            }
+
+            list.push(`Taxa de não realização: <strong>${kpis.taxaNaoRealizacao}%</strong>`);
+            return list;
+        }
+
+        function localPrepareTableData(filteredRecords) {
+            return filteredRecords
+                .slice()
+                .sort((a, b) => b.data.getTime() - a.data.getTime())
+                .map(r => ({
+                    data: r.data.toLocaleDateString('pt-BR') + ' ' + r.data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                    unidade: r.unidade,
+                    categoriaProfissional: r.categoria,
+                    momento: r.momento,
+                    acao: r.acao,
+                    situacao: r.situacao,
+                    metodo: r.metodo,
+                    dispensadores: r.dispensadores,
+                    adornos: r.adornos,
+                    preenchimento: r.preenchimento
+                }));
+        }
+
+        function localGetFilterOptions(records) {
+            const getUnique = (field) => [...new Set(records.map(r => r[field]))]
+                .filter(v => v && v !== 'Não informado')
+                .sort();
+
+            return {
+                unidades: getUnique('unidade'),
+                categorias: getUnique('categoria'),
+                momentos: getUnique('momento')
+            };
+        }
+
+        let _cachedLocalRecords = null;
+
+        function localGetAnalysis(filters) {
+            if (!_cachedLocalRecords) {
+                _cachedLocalRecords = localNormalizeRecords(RAW_SAMPLE_DATA);
+            }
+            const filtered = localApplyFilters(_cachedLocalRecords, filters || {});
+            const kpis = localBuildKPIs(filtered);
+            const chartData = localBuildChartData(filtered);
+            const insights = localBuildInsights(kpis, filtered, _cachedLocalRecords);
+            const tableData = localPrepareTableData(filtered);
+            const filterOptions = localGetFilterOptions(_cachedLocalRecords);
+
+            return {
+                success: true,
+                kpis: kpis,
+                chartData: chartData,
+                insights: insights,
+                tableData: tableData,
+                filterOptions: filterOptions,
+                totalProcessed: _cachedLocalRecords.length
+            };
+        }
+
+        // SHIM GOOGLE.SCRIPT.RUN PARA FUNCIONAMENTO LOCAL
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            function GoogleScriptRunner(s, f) {
+                this._success = s;
+                this._failure = f;
+            }
+            GoogleScriptRunner.prototype.withSuccessHandler = function(cb) {
+                this._success = cb;
+                return this;
+            };
+            GoogleScriptRunner.prototype.withFailureHandler = function(cb) {
+                this._failure = cb;
+                return this;
+            };
+            GoogleScriptRunner.prototype.getAnalysis = function(filters) {
+                const s = this._success, f = this._failure;
+                setTimeout(function() {
+                    try {
+                        const res = localGetAnalysis(filters || {});
+                        if (s) s(res);
+                    } catch (err) {
+                        console.error('Erro na análise local:', err);
+                        if (f) f(err);
+                    }
+                }, 40);
+            };
+
+            window.google = {
+                script: {
+                    run: {
+                        withSuccessHandler: function(cb) {
+                            return new GoogleScriptRunner(cb, null);
+                        },
+                        withFailureHandler: function(cb) {
+                            return new GoogleScriptRunner(null, cb);
+                        },
+                        getAnalysis: function(filters) {
+                            return new GoogleScriptRunner().getAnalysis(filters);
+                        }
+                    }
+                }
+            };
+        }
+
+        function initTailwind() {
+            tailwind.config = { content: [], theme: { extend: { fontFamily: { heading: ['Space Grotesk','sans-serif'] } } } };
+        }
+
+        let allRecords = null, currentResponse = null, chartInstances = {}, chartPluginsRegistered = false;
+        let compChartInstances = {};
+        const MAX_TABLE_ROWS_RENDER = 1000;
+        const FILTER_MULTSELECT_CONFIG = [
+            { id:'unidades', panelId:'unidades-panel' }, { id:'categorias', panelId:'categorias-panel' },
+            { id:'momentos', panelId:'momentos-panel' }, { id:'situacoes', panelId:'situacoes-panel' },
+            { id:'metodos', panelId:'metodos-panel' }
+        ];
+
+        // ====================== ABAS ======================
+        function switchTab(name) {
+            ['overview','comparison','reports'].forEach(t => {
+                document.getElementById('tab-content-' + t).classList.add('hidden');
+                document.getElementById('tab-' + t).classList.remove('active');
+            });
+            document.getElementById('tab-content-' + name).classList.remove('hidden');
+            document.getElementById('tab-' + name).classList.add('active');
+        }
+
+        // ====================== CONTADOR ANIMADO ======================
+        function animateCounter(el, target, duration = 900) {
+            const isFloat = String(target).includes('.');
+            const startTime = performance.now();
+            function update(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = (target) * eased;
+                el.textContent = isFloat
+                    ? current.toFixed(1)
+                    : Math.round(current).toLocaleString('pt-BR');
+                if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        // ====================== CARREGAR DADOS ======================
+        function loadData(filters = {}) {
+            document.getElementById('loading-screen').classList.remove('hidden');
+            google.script.run
+                .withSuccessHandler(onDataSuccess)
+                .withFailureHandler(onDataError)
+                .getAnalysis(filters);
+        }
+
+        function onDataSuccess(response) {
+            document.getElementById('loading-screen').classList.add('hidden');
+            const isFirstLoad = !document.getElementById('skeleton-screen').classList.contains('hidden');
+            document.getElementById('skeleton-screen').classList.add('hidden');
+            document.getElementById('tab-nav').classList.remove('hidden');
+            if (isFirstLoad) switchTab('overview');
+
+            if (!response.success) { showErrorModal(response.error); return; }
+
+            currentResponse = response;
+            allRecords = response.totalProcessed || 0;
+
+            if (!document.getElementById('unidades').hasChildNodes()) {
+                populateFilterOptions(response.filterOptions);
+            }
+
+            renderKPIs(response.kpis);
+            renderAllCharts(response.chartData);
+            renderInsights(response.insights);
+            renderDetailTable(response.tableData);
+            renderAlerts(response.chartData);
+            renderReportSummary(response.kpis, response.insights);
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString('pt-BR');
+        }
+
+        function onDataError(err) {
+            document.getElementById('loading-screen').classList.add('hidden');
+            const isFirstLoadErr = !document.getElementById('skeleton-screen').classList.contains('hidden');
+            document.getElementById('skeleton-screen').classList.add('hidden');
+            document.getElementById('tab-nav').classList.remove('hidden');
+            if (isFirstLoadErr) switchTab('overview');
+            showErrorModal(err.message || 'Erro de comunicação com o servidor');
+        }
+
+        // ====================== ALERTAS ======================
+        function renderAlerts(chartData) {
+            const bar   = document.getElementById('alerts-bar');
+            const chips = document.getElementById('alerts-chips');
+            const items = [];
+
+            const checkList = [
+                { labels: chartData.porUnidade.labels,    values: chartData.porUnidade.adesaoPercent },
+                { labels: chartData.porCategoria.labels,  values: chartData.porCategoria.adesaoPercent }
+            ];
+
+            checkList.forEach(group => {
+                (group.labels || []).forEach((label, i) => {
+                    const v = Number(group.values[i]) || 0;
+                    if (v < 80) items.push({ label, value: v });
+                });
+            });
+
+            if (!items.length) { bar.classList.add('hidden'); return; }
+
+            items.sort((a, b) => a.value - b.value);
+            chips.innerHTML = items.slice(0, 8).map(item => {
+                const cls = item.value < 60 ? 'danger' : 'warning';
+                return `<span class="alert-chip ${cls}">${item.label} — ${Math.round(item.value)}%</span>`;
+            }).join('');
+
+            if (items.length > 8) {
+                chips.innerHTML += `<span class="alert-chip warning">+${items.length - 8} mais</span>`;
+            }
+
+            bar.classList.remove('hidden');
+        }
+
+        // ====================== RENDER KPIs ======================
+        function getKpiStatus(value, type) {
+            if (type === 'adesao') {
+                if (value >= 80) return 'success';
+                if (value >= 60) return 'warning';
+                return 'danger';
+            }
+            if (type === 'taxa-nao') {
+                if (value <= 20) return 'success';
+                if (value <= 40) return 'warning';
+                return 'danger';
+            }
+            return 'neutral';
+        }
+
+        function renderKPIs(kpis) {
+            const adesaoNum = parseFloat(kpis.adesaoGeral);
+            const taxaNum   = parseFloat(kpis.taxaNaoRealizacao);
+            const statusAdesao = getKpiStatus(adesaoNum, 'adesao');
+            const statusTaxa   = getKpiStatus(taxaNum, 'taxa-nao');
+
+            const statusLabel = { success: 'Meta atingida', warning: 'Atenção', danger: 'Abaixo da meta', neutral: '' };
+            const adesaoLabel = statusLabel[statusAdesao];
+            const taxaLabel   = statusLabel[statusTaxa];
+
+            document.getElementById('kpi-grid').innerHTML = `
+                <div class="card card-hover kpi-card p-6 flex flex-col gap-4 fade-up fade-up-1">
+                    <div class="flex items-center gap-2">
+                        <span class="kpi-status-dot neutral"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Observações</span>
+                    </div>
+                    <p class="kpi-value text-[2.6rem] font-bold tracking-tight text-slate-900 leading-none" data-target="${kpis.totalObservacoes}" data-type="int">0</p>
+                    <span class="text-xs text-slate-400">registros no período</span>
+                </div>
+
+                <div class="card card-hover kpi-card p-6 flex flex-col gap-4 fade-up fade-up-2">
+                    <div class="flex items-center gap-2">
+                        <span class="kpi-status-dot ${statusAdesao}"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Adesão Geral</span>
+                    </div>
+                    <div>
+                        <p class="text-[2.6rem] font-bold tracking-tight leading-none ${statusAdesao === 'success' ? 'text-emerald-600' : statusAdesao === 'warning' ? 'text-amber-600' : 'text-rose-600'}">
+                            <span class="kpi-value" data-target="${adesaoNum}" data-type="float">0</span><span class="text-2xl font-semibold opacity-60">%</span>
+                        </p>
+                        <div class="h-1 bg-slate-100 rounded-full mt-3 overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-1000 ${statusAdesao === 'success' ? 'bg-emerald-500' : statusAdesao === 'warning' ? 'bg-amber-400' : 'bg-rose-500'}" style="width:0%" data-width="${adesaoNum}%" id="adesao-bar"></div>
+                        </div>
+                    </div>
+                    ${adesaoLabel ? `<span class="text-xs font-semibold ${statusAdesao === 'success' ? 'text-emerald-600' : statusAdesao === 'warning' ? 'text-amber-600' : 'text-rose-500'}">${adesaoLabel}</span>` : '<span></span>'}
+                </div>
+
+                <div class="card card-hover kpi-card p-6 flex flex-col gap-4 fade-up fade-up-3">
+                    <div class="flex items-center gap-2">
+                        <span class="kpi-status-dot success"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Realizados</span>
+                    </div>
+                    <p class="kpi-value text-[2.6rem] font-bold tracking-tight text-emerald-600 leading-none" data-target="${kpis.totalRealizado}" data-type="int">0</p>
+                    <span class="text-xs text-slate-400">higienizações confirmadas</span>
+                </div>
+
+                <div class="card card-hover kpi-card p-6 flex flex-col gap-4 fade-up fade-up-4">
+                    <div class="flex items-center gap-2">
+                        <span class="kpi-status-dot danger"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Não realizados</span>
+                    </div>
+                    <p class="kpi-value text-[2.6rem] font-bold tracking-tight text-rose-600 leading-none" data-target="${kpis.totalNaoRealizado}" data-type="int">0</p>
+                    <span class="text-xs text-slate-400">oportunidades perdidas</span>
+                </div>
+
+                <div class="card card-hover kpi-card p-6 flex flex-col gap-4 fade-up fade-up-5">
+                    <div class="flex items-center gap-2">
+                        <span class="kpi-status-dot ${statusTaxa}"></span>
+                        <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Taxa de falha</span>
+                    </div>
+                    <p class="text-[2.6rem] font-bold tracking-tight leading-none ${statusTaxa === 'success' ? 'text-emerald-600' : statusTaxa === 'warning' ? 'text-amber-600' : 'text-rose-600'}">
+                        <span class="kpi-value" data-target="${taxaNum}" data-type="float">0</span><span class="text-2xl font-semibold opacity-60">%</span>
+                    </p>
+                    ${taxaLabel ? `<span class="text-xs font-semibold ${statusTaxa === 'success' ? 'text-emerald-600' : statusTaxa === 'warning' ? 'text-amber-600' : 'text-rose-500'}">${taxaLabel}</span>` : '<span></span>'}
+                </div>
+            `;
+
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.kpi-value').forEach(el => {
+                    const target = parseFloat(el.dataset.target);
+                    const type   = el.dataset.type;
+                    animateCounter(el, target, type === 'float' ? 800 : 1000);
+                });
+                const bar = document.getElementById('adesao-bar');
+                if (bar) setTimeout(() => { bar.style.transition = 'width 1s ease'; bar.style.width = bar.dataset.width; }, 100);
+            });
+        }
+
+        // ====================== FILTROS ======================
+        function populateFilterOptions(options) {
+            document.getElementById('unidades').innerHTML   = options.unidades.map(u => `<option value="${u}">${u}</option>`).join('');
+            document.getElementById('categorias').innerHTML = options.categorias.map(c => `<option value="${c}">${c}</option>`).join('');
+            document.getElementById('momentos').innerHTML   = options.momentos.map(m => `<option value="${m}">${m}</option>`).join('');
+            document.getElementById('situacoes').innerHTML  = ['Realizado','Não realizado','Incompleto'].map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('metodos').innerHTML    = ['Água e sabonete','Fricção com álcool','Não realizado','Realizado sem método detalhado','Não informado'].map(m => `<option value="${m}">${m}</option>`).join('');
+            initializeMultiSelectPanels();
+            updateFiltersSummary();
+        }
+
+        function initializeMultiSelectPanels() {
+            FILTER_MULTSELECT_CONFIG.forEach(c => renderMultiSelectPanel(c.id, c.panelId));
+        }
+
+        function renderMultiSelectPanel(selectId, panelId) {
+            const selectEl = document.getElementById(selectId), panelEl = document.getElementById(panelId);
+            if (!selectEl || !panelEl) return;
+            const html = Array.from(selectEl.options).map(o => `
+                <label class="flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 px-2 py-1.5 rounded-lg cursor-pointer transition">
+                    <input type="checkbox" data-select-id="${selectId}" value="${o.value}" ${o.selected ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                    <span class="leading-tight">${o.text}</span>
+                </label>`).join('');
+            panelEl.innerHTML = `
+                <div class="px-3 py-2 border-b border-slate-100 text-[11px] font-semibold text-slate-500 flex justify-between">
+                    <button type="button" class="hover:text-emerald-700 transition" onclick="selectAllFilterOptions('${selectId}')">Selecionar todos</button>
+                    <button type="button" class="hover:text-slate-700 transition" onclick="clearFilterOptions('${selectId}')">Limpar</button>
+                </div>
+                <div class="multi-filter-options p-2 space-y-0.5">${html || '<p class="text-xs text-slate-400 px-2 py-1">Sem opções.</p>'}</div>`;
+            panelEl.querySelectorAll('input[type="checkbox"]').forEach(cb =>
+                cb.addEventListener('change', () => { syncSelectFromCheckboxes(selectId); updateFiltersSummary(); }));
+        }
+
+        function syncSelectFromCheckboxes(selectId) {
+            const sel = document.getElementById(selectId); if (!sel) return;
+            const vals = new Set(Array.from(document.querySelectorAll(`input[data-select-id="${selectId}"]:checked`)).map(i => i.value));
+            Array.from(sel.options).forEach(o => o.selected = vals.has(o.value));
+        }
+
+        function selectAllFilterOptions(id) { document.querySelectorAll(`input[data-select-id="${id}"]`).forEach(cb => cb.checked = true); syncSelectFromCheckboxes(id); updateFiltersSummary(); }
+        function clearFilterOptions(id)      { document.querySelectorAll(`input[data-select-id="${id}"]`).forEach(cb => cb.checked = false); syncSelectFromCheckboxes(id); updateFiltersSummary(); }
+
+        function getCurrentFilters() {
+            const get = id => Array.from(document.getElementById(id).selectedOptions).map(o => o.value);
+            return {
+                dataInicio: document.getElementById('dataInicio').value || null,
+                dataFim:    document.getElementById('dataFim').value    || null,
+                unidades: get('unidades'), categorias: get('categorias'), momentos: get('momentos'),
+                situacoes: get('situacoes'), metodos: get('metodos')
+            };
+        }
+
+        function applyCurrentFilters() { loadData(getCurrentFilters()); }
+
+        function toggleFiltersPanel(forceState) {
+            const el = document.getElementById('filters-collapse'), btn = document.getElementById('filters-toggle');
+            if (!el || !btn) return;
+            const expand = typeof forceState === 'boolean' ? forceState : !el.classList.contains('expanded');
+            el.classList.toggle('expanded', expand);
+            btn.setAttribute('aria-expanded', String(expand));
+        }
+
+        function updateFiltersSummary() {
+            const f = getCurrentFilters();
+            const total = ['unidades','categorias','momentos','situacoes','metodos'].reduce((t,k) => t + (f[k]?.length||0), 0);
+            const hasDates = Boolean(f.dataInicio || f.dataFim);
+            const el = document.getElementById('filters-summary'); if (!el) return;
+            if (!total && !hasDates) { el.textContent = 'Nenhum filtro selecionado'; return; }
+            const parts = [];
+            if (total) parts.push(`${total} opção(ões) marcada(s)`);
+            if (hasDates) parts.push('período definido');
+            el.textContent = parts.join(' • ');
+        }
+
+        function clearAllFilters() {
+            document.getElementById('dataInicio').value = '';
+            document.getElementById('dataFim').value = '';
+            ['unidades','categorias','momentos','situacoes','metodos'].forEach(id => clearFilterOptions(id));
+            updateFiltersSummary();
+            loadData({});
+        }
+
+        // ====================== BADGE DE VALOR ======================
+        function setBadge(id, data) {
+            const el = document.getElementById(id); if (!el) return;
+            if (!data || !data.length) { el.textContent = ''; el.classList.add('hidden'); return; }
+            const avg = Math.round(data.reduce((s,v) => s + (Number(v)||0), 0) / data.length);
+            el.textContent = `Média: ${avg}%`;
+            el.classList.remove('hidden');
+        }
+
+        // ====================== GRÁFICOS ======================
+        function getChartDefaults() {
+            if (!chartPluginsRegistered && window.ChartDataLabels) { Chart.register(ChartDataLabels); chartPluginsRegistered = true; }
+            Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+            Chart.defaults.color = '#64748b';
+            const B = '#059669', BD = '#047857', NEG = '#e11d48', WARN = '#f59e0b', NEUT = '#94a3b8';
+            const tip = { backgroundColor:'rgba(15,23,42,0.92)', padding:12, cornerRadius:10, titleFont:{size:12,weight:'600'}, bodyFont:{size:12}, boxPadding:6, usePointStyle:true };
+            const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:true, position:'top', labels:{boxWidth:10,boxHeight:10,padding:16,usePointStyle:true,color:'#475569',font:{size:12,weight:'600'}} }, tooltip:tip } };
+            const GC = '#eef2f6';
+            const fmt = v => `${Math.round(Number(v)||0)}%`;
+            const ls  = c => { const w = ['#ffffff','#fff','white'].includes((c||'').toLowerCase()); return { color:c, textStrokeColor: w ? '#0f172a':'#ffffff', textStrokeWidth:3 }; };
+            const sY  = { beginAtZero:true, min:0, max:100, grid:{color:GC,drawBorder:false}, border:{display:false}, ticks:{callback:fmt,stepSize:20,color:'#94a3b8',font:{size:11}} };
+            const sX  = { beginAtZero:true, min:0, max:100, grid:{color:GC,drawBorder:false}, border:{display:false}, ticks:{callback:fmt,stepSize:20,color:'#94a3b8',font:{size:11}} };
+            const ng  = { grid:{display:false}, border:{display:false} };
+            const wrap = (l,m=28) => { if(!l||l.length<=m) return l; const ws=l.split(' '),ls2=[]; let c=''; ws.forEach(w=>{const t=c?`${c} ${w}`:w; if(t.length>m&&c){ls2.push(c);c=w;}else c=t;}); if(c)ls2.push(c); return ls2; };
+            return { B, BD, NEG, WARN, NEUT, tip, base, GC, fmt, ls, sY, sX, ng, wrap };
+        }
+
+        function renderAllCharts(chartData) {
+            const { B, BD, NEG, WARN, NEUT, tip, base, GC, fmt, ls, sY, sX, ng, wrap } = getChartDefaults();
+            const CAT = [B, '#0ea5e9', '#6366f1', WARN, NEUT];
+
+            Object.keys(chartInstances).forEach(k => { if (chartInstances[k]) chartInstances[k].destroy(); });
+
+            setBadge('badge-temporal', chartData.temporal.adesao);
+            setBadge('badge-momento', chartData.porMomento.adesaoPercent);
+            setBadge('badge-unidade', chartData.porUnidade.adesaoPercent);
+            setBadge('badge-categoria', chartData.porCategoria.adesaoPercent);
+
+            chartInstances.temporal = new Chart(document.getElementById('temporalChart'), {
+                type:'line',
+                data:{ labels:chartData.temporal.labels, datasets:[{ label:'Adesão (%)', data:chartData.temporal.adesao, borderColor:B, backgroundColor:'rgba(5,150,105,0.07)', borderWidth:2.5, tension:0.35, fill:true, pointRadius:3, pointBackgroundColor:B, pointBorderColor:'#fff', pointBorderWidth:2, pointHoverRadius:6 }] },
+                options:{ ...base, scales:{ y:sY, x:{...ng,ticks:{color:'#94a3b8',font:{size:11}}} }, plugins:{ legend:{display:false}, tooltip:tip, datalabels:{ anchor:'end', align:ctx=>ctx.dataIndex===0?'right':ctx.dataIndex===ctx.dataset.data.length-1?'left':'top', offset:ctx=>ctx.dataIndex===0?10:6, clamp:true, clip:true, ...ls('#0f172a'), font:{weight:'600',size:14}, formatter:fmt } } }
+            });
+
+            chartInstances.unidade = new Chart(document.getElementById('unidadeChart'), {
+                type:'bar',
+                data:{ labels:chartData.porUnidade.labels, datasets:[{ label:'% Adesão', data:chartData.porUnidade.adesaoPercent, backgroundColor:B, hoverBackgroundColor:BD, borderRadius:6, maxBarThickness:26 }] },
+                options:{ ...base, indexAxis:'y', layout:{padding:{left:10,right:6}}, scales:{ x:sX, y:{...ng,ticks:{autoSkip:false,color:'#475569',font:{size:11}}} }, plugins:{ legend:{display:false}, tooltip:tip, datalabels:{...ls('#fff'),font:{weight:'700',size:13},formatter:fmt} } }
+            });
+
+            chartInstances.categoria = new Chart(document.getElementById('categoriaChart'), {
+                type:'bar',
+                data:{ labels:chartData.porCategoria.labels, datasets:[{ label:'% Adesão', data:chartData.porCategoria.adesaoPercent, backgroundColor:B, hoverBackgroundColor:BD, borderRadius:6, maxBarThickness:30 }] },
+                options:{ ...base, indexAxis:'y', scales:{ x:sX, y:{...ng,ticks:{autoSkip:false,color:'#475569',callback:function(v){return wrap(this.getLabelForValue(v),24);},font:{size:11}}} }, plugins:{ legend:{display:false}, tooltip:tip, datalabels:{anchor:'end',align:'right',offset:-4,clamp:true,clip:true,...ls('#fff'),font:{weight:'700',size:13},formatter:fmt} } }
+            });
+
+            chartInstances.momento = new Chart(document.getElementById('momentoChart'), {
+                type:'bar',
+                data:{ labels:chartData.porMomento.labels, datasets:[{ label:'% Adesão', data:chartData.porMomento.adesaoPercent, backgroundColor:B, hoverBackgroundColor:BD, borderRadius:6, maxBarThickness:48 }] },
+                options:{ ...base, scales:{ y:sY, x:{...ng,ticks:{color:'#475569',callback:function(v){return wrap(this.getLabelForValue(v),18);},autoSkip:true,maxTicksLimit:12,maxRotation:0,minRotation:0}} }, plugins:{ legend:{display:false}, tooltip:tip, datalabels:{anchor:'end',align:'top',...ls('#0f172a'),font:{weight:'600',size:14},formatter:fmt} } }
+            });
+
+            const pb = { borderColor:'#fff', borderWidth:2, hoverOffset:8 };
+            const po = { ...base, cutout:'0%', plugins:{ legend:{...base.plugins.legend,position:'bottom',labels:{...base.plugins.legend.labels,padding:14}}, tooltip:tip, datalabels:{...ls('#fff'),font:{weight:'700',size:14},formatter:(v,ctx)=>{ const t=ctx.dataset.data.reduce((s,i)=>s+i,0); return t?`${Math.round((v/t)*100)}%`:'0%'; }} } };
+
+            chartInstances.situacao     = new Chart(document.getElementById('situacaoChart'),     { type:'pie', data:{ labels:chartData.distribuicaoSituacao.labels,     datasets:[{...pb,data:chartData.distribuicaoSituacao.data,     backgroundColor:[B,NEG,WARN]}] }, options:po });
+            chartInstances.metodo       = new Chart(document.getElementById('metodoChart'),       { type:'pie', data:{ labels:chartData.distribuicaoMetodo.labels,       datasets:[{...pb,data:chartData.distribuicaoMetodo.data,       backgroundColor:CAT}] },        options:po });
+            chartInstances.dispensadores= new Chart(document.getElementById('dispensadoresChart'),{ type:'pie', data:{ labels:chartData.distribuicaoDispensadores.labels, datasets:[{...pb,data:chartData.distribuicaoDispensadores.data, backgroundColor:[B,NEG]}] },   options:po });
+            chartInstances.adornos      = new Chart(document.getElementById('adornosChart'),      { type:'pie', data:{ labels:chartData.distribuicaoAdornos.labels,      datasets:[{...pb,data:chartData.distribuicaoAdornos.data,      backgroundColor:[B,NEG]}] },   options:po });
+        }
+
+        // ====================== COMPARATIVO ======================
+        let compPending = 0, compResponses = [], compSelections = [], comparisonPeriods = [];
+        const COMP_MAX_PERIODS = 6;
+        const COMP_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const MONTHS_FULL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        const COMP_COLORS = [
+            { stroke:'#059669', fill:'rgba(5,150,105,0.08)', chipBg:'#ecfdf5', chipText:'#047857', border:'#a7f3d0' },
+            { stroke:'#2563eb', fill:'rgba(37,99,235,0.08)', chipBg:'#eff6ff', chipText:'#1d4ed8', border:'#bfdbfe' },
+            { stroke:'#7c3aed', fill:'rgba(124,58,237,0.08)', chipBg:'#f5f3ff', chipText:'#6d28d9', border:'#ddd6fe' },
+            { stroke:'#f59e0b', fill:'rgba(245,158,11,0.10)', chipBg:'#fffbeb', chipText:'#b45309', border:'#fde68a' },
+            { stroke:'#e11d48', fill:'rgba(225,29,72,0.08)', chipBg:'#fff1f2', chipText:'#be123c', border:'#fecdd3' },
+            { stroke:'#0891b2', fill:'rgba(8,145,178,0.08)', chipBg:'#ecfeff', chipText:'#0e7490', border:'#a5f3fc' }
+        ];
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+        }
+
+        function pad2(value) { return String(value).padStart(2, '0'); }
+        function toISODate(year, month, day) { return `${year}-${pad2(month)}-${pad2(day)}`; }
+        function toISOFromDate(date) { return toISODate(date.getFullYear(), date.getMonth() + 1, date.getDate()); }
+        function parseISODate(iso) {
+            const [year, month, day] = String(iso || '').split('-').map(Number);
+            return { year, month, day };
+        }
+        function daysInMonth(year, month) { return new Date(Number(year), Number(month), 0).getDate(); }
+        function ordinal(value) { return `${Number(value)}º`; }
+        function formatShortDate(iso) {
+            const { year, month, day } = parseISODate(iso);
+            if (!year || !month || !day) return '';
+            return `${pad2(day)}/${pad2(month)}/${year}`;
+        }
+        function formatRangeLabel(start, end) {
+            if (!start || !end) return '';
+            return start === end ? formatShortDate(start) : `${formatShortDate(start)} a ${formatShortDate(end)}`;
+        }
+
+        function getComparisonType() {
+            return document.getElementById('compPeriodType')?.value || 'month';
+        }
+
+        function createDefaultComparisonPeriod(index = 0, type = getComparisonType()) {
+            const today = new Date();
+            const yearNow = today.getFullYear();
+            const monthNow = today.getMonth() + 1;
+            const dayNow = today.getDate();
+            const currentBimester = Math.ceil(monthNow / 2);
+            const currentQuarter = Math.ceil(monthNow / 3);
+            const currentSemester = monthNow <= 6 ? 1 : 2;
+            const period = {
+                year: index === 0 ? yearNow - 1 : yearNow - Math.max(0, index - 1),
+                month: monthNow,
+                week: 1,
+                bimester: currentBimester,
+                quarter: currentQuarter,
+                semester: currentSemester,
+                dayDate: toISODate(yearNow, monthNow, dayNow),
+                customStart: toISODate(yearNow, monthNow, 1),
+                customEnd: toISODate(yearNow, monthNow, daysInMonth(yearNow, monthNow))
+            };
+
+            if (type === 'day') {
+                const offset = index === 0 ? 1 : index === 1 ? 0 : index;
+                const date = new Date(yearNow, monthNow - 1, dayNow - offset);
+                period.dayDate = toISOFromDate(date);
+                const parsed = parseISODate(period.dayDate);
+                period.year = parsed.year;
+                period.month = parsed.month;
+            }
+
+            if (type === 'custom') {
+                const last = daysInMonth(yearNow, monthNow);
+                if (index === 0) {
+                    period.customStart = toISODate(yearNow, monthNow, 1);
+                    period.customEnd = toISODate(yearNow, monthNow, Math.min(15, last));
+                } else if (index === 1) {
+                    period.customStart = toISODate(yearNow, monthNow, Math.min(16, last));
+                    period.customEnd = toISODate(yearNow, monthNow, last);
+                } else {
+                    const date = new Date(yearNow, monthNow - 1 - index, 1);
+                    const y = date.getFullYear();
+                    const m = date.getMonth() + 1;
+                    period.customStart = toISODate(y, m, 1);
+                    period.customEnd = toISODate(y, m, daysInMonth(y, m));
+                }
+            }
+
+            return normalizeComparisonPeriod(period);
+        }
+
+        function normalizeComparisonPeriod(period) {
+            const normalized = { ...period };
+            normalized.year = Math.min(2100, Math.max(2000, Number(normalized.year) || new Date().getFullYear()));
+            normalized.month = Math.min(12, Math.max(1, Number(normalized.month) || 1));
+            normalized.week = Math.min(Math.ceil(daysInMonth(normalized.year, normalized.month) / 7), Math.max(1, Number(normalized.week) || 1));
+            normalized.bimester = Math.min(6, Math.max(1, Number(normalized.bimester) || 1));
+            normalized.quarter = Math.min(4, Math.max(1, Number(normalized.quarter) || 1));
+            normalized.semester = Math.min(2, Math.max(1, Number(normalized.semester) || 1));
+            return normalized;
+        }
+
+        function initComparisonPeriods() {
+            comparisonPeriods = [createDefaultComparisonPeriod(0), createDefaultComparisonPeriod(1)];
+            renderComparisonPeriodCards();
+        }
+
+        function onComparisonTypeChange() {
+            const count = Math.max(2, comparisonPeriods.length || 2);
+            const type = getComparisonType();
+            comparisonPeriods = Array.from({ length: count }, (_, index) => createDefaultComparisonPeriod(index, type));
+            clearComparisonOutput();
+            renderComparisonPeriodCards();
+        }
+
+        function addComparisonPeriod() {
+            if (comparisonPeriods.length >= COMP_MAX_PERIODS) {
+                showComparisonError(`É possível comparar até ${COMP_MAX_PERIODS} períodos por vez.`);
+                return;
+            }
+            comparisonPeriods.push(createDefaultComparisonPeriod(comparisonPeriods.length));
+            renderComparisonPeriodCards();
+        }
+
+        function removeComparisonPeriod(index) {
+            if (comparisonPeriods.length <= 2) {
+                showComparisonError('Mantenha pelo menos dois períodos para comparação.');
+                return;
+            }
+            comparisonPeriods.splice(index, 1);
+            clearComparisonOutput();
+            renderComparisonPeriodCards();
+        }
+
+        function updateComparisonPeriod(index, field, value) {
+            if (!comparisonPeriods[index]) return;
+            const numericFields = new Set(['year', 'month', 'week', 'bimester', 'quarter', 'semester']);
+            comparisonPeriods[index][field] = numericFields.has(field) ? Number(value) : value;
+            comparisonPeriods[index] = normalizeComparisonPeriod(comparisonPeriods[index]);
+            renderComparisonPeriodCards();
+        }
+
+        function renderComparisonPeriodCards() {
+            const container = document.getElementById('comparison-periods');
+            if (!container) return;
+            const type = getComparisonType();
+            container.innerHTML = comparisonPeriods.map((period, index) => {
+                const color = COMP_COLORS[index % COMP_COLORS.length];
+                const letter = COMP_LETTERS[index] || String(index + 1);
+                const selection = buildComparisonSelection(period, type);
+                const previewLabel = selection.error ? selection.error : `${selection.label} • ${selection.rangeLabel}`;
+                const removeButton = comparisonPeriods.length > 2 ? `
+                    <button type="button" onclick="removeComparisonPeriod(${index})" class="text-xs font-semibold text-slate-400 hover:text-rose-600 transition">Remover</button>` : '';
+
+                return `
+                <section class="comparison-period-panel fade-up" style="border-left-color:${color.stroke}">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <span class="comparison-period-label" style="background:${color.chipBg}; color:${color.chipText}; border:1px solid ${color.border};">
+                            <span class="comparison-dot" style="background:${color.stroke}"></span>
+                            Período ${letter}
+                        </span>
+                        ${removeButton}
+                    </div>
+                    ${renderComparisonFields(period, type, index)}
+                    <div class="comparison-preview mt-4">
+                        <p class="text-[11px] font-semibold uppercase text-slate-400 mb-1">Rótulo no gráfico</p>
+                        <p class="font-semibold text-slate-700 leading-snug">${escapeHtml(previewLabel)}</p>
+                    </div>
+                </section>`;
+            }).join('');
+
+            const helper = document.getElementById('comp-helper-text');
+            if (helper) helper.textContent = `${comparisonPeriods.length} períodos configurados. As legendas usarão o nome real de cada intervalo.`;
+        }
+
+        function renderComparisonFields(period, type, index) {
+            const yearField = `
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Ano</label>
+                    <input type="number" min="2000" max="2100" value="${period.year}" onchange="updateComparisonPeriod(${index}, 'year', this.value)" class="comparison-field">
+                </div>`;
+            const monthField = `
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Mês</label>
+                    <select onchange="updateComparisonPeriod(${index}, 'month', this.value)" class="comparison-field">
+                        ${MONTHS_FULL.map((month, monthIndex) => `<option value="${monthIndex + 1}" ${period.month === monthIndex + 1 ? 'selected' : ''}>${month}</option>`).join('')}
+                    </select>
+                </div>`;
+
+            if (type === 'day') {
+                return `
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Data</label>
+                    <input type="date" value="${period.dayDate || ''}" onchange="updateComparisonPeriod(${index}, 'dayDate', this.value)" class="comparison-field">
+                </div>`;
+            }
+
+            if (type === 'week') {
+                const maxWeek = Math.ceil(daysInMonth(period.year, period.month) / 7);
+                return `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    ${yearField}
+                    ${monthField}
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Semana</label>
+                        <select onchange="updateComparisonPeriod(${index}, 'week', this.value)" class="comparison-field">
+                            ${Array.from({ length: maxWeek }, (_, i) => `<option value="${i + 1}" ${period.week === i + 1 ? 'selected' : ''}>Semana ${i + 1}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'month') {
+                return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${yearField}${monthField}</div>`;
+            }
+
+            if (type === 'bimester') {
+                return `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${yearField}
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Bimestre</label>
+                        <select onchange="updateComparisonPeriod(${index}, 'bimester', this.value)" class="comparison-field">
+                            ${Array.from({ length: 6 }, (_, i) => `<option value="${i + 1}" ${period.bimester === i + 1 ? 'selected' : ''}>${ordinal(i + 1)} Bimestre</option>`).join('')}
+                        </select>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'quarter') {
+                return `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${yearField}
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Trimestre</label>
+                        <select onchange="updateComparisonPeriod(${index}, 'quarter', this.value)" class="comparison-field">
+                            ${Array.from({ length: 4 }, (_, i) => `<option value="${i + 1}" ${period.quarter === i + 1 ? 'selected' : ''}>${ordinal(i + 1)} Trimestre</option>`).join('')}
+                        </select>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'semester') {
+                return `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${yearField}
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Semestre</label>
+                        <select onchange="updateComparisonPeriod(${index}, 'semester', this.value)" class="comparison-field">
+                            <option value="1" ${period.semester === 1 ? 'selected' : ''}>1º Semestre</option>
+                            <option value="2" ${period.semester === 2 ? 'selected' : ''}>2º Semestre</option>
+                        </select>
+                    </div>
+                </div>`;
+            }
+
+            if (type === 'year') return `<div class="max-w-xs">${yearField}</div>`;
+
+            return `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Data inicial</label>
+                    <input type="date" value="${period.customStart || ''}" onchange="updateComparisonPeriod(${index}, 'customStart', this.value)" class="comparison-field">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase text-slate-400 mb-1.5">Data final</label>
+                    <input type="date" value="${period.customEnd || ''}" onchange="updateComparisonPeriod(${index}, 'customEnd', this.value)" class="comparison-field">
+                </div>
+            </div>`;
+        }
+
+        function buildComparisonSelection(period, type) {
+            const p = normalizeComparisonPeriod(period);
+            let start = '', end = '', label = '';
+
+            if (type === 'day') {
+                start = p.dayDate;
+                end = p.dayDate;
+                label = formatShortDate(start);
+            } else if (type === 'week') {
+                const startDay = ((p.week - 1) * 7) + 1;
+                const endDay = Math.min(p.week * 7, daysInMonth(p.year, p.month));
+                start = toISODate(p.year, p.month, startDay);
+                end = toISODate(p.year, p.month, endDay);
+                label = `Semana ${p.week} - ${MONTHS_FULL[p.month - 1]}/${p.year}`;
+            } else if (type === 'month') {
+                start = toISODate(p.year, p.month, 1);
+                end = toISODate(p.year, p.month, daysInMonth(p.year, p.month));
+                label = `${MONTHS_SHORT[p.month - 1]}/${p.year}`;
+            } else if (type === 'bimester') {
+                const startMonth = ((p.bimester - 1) * 2) + 1;
+                const endMonth = startMonth + 1;
+                start = toISODate(p.year, startMonth, 1);
+                end = toISODate(p.year, endMonth, daysInMonth(p.year, endMonth));
+                label = `${ordinal(p.bimester)} Bimestre/${p.year}`;
+            } else if (type === 'quarter') {
+                const startMonth = ((p.quarter - 1) * 3) + 1;
+                const endMonth = startMonth + 2;
+                start = toISODate(p.year, startMonth, 1);
+                end = toISODate(p.year, endMonth, daysInMonth(p.year, endMonth));
+                label = `${ordinal(p.quarter)} Trimestre/${p.year}`;
+            } else if (type === 'semester') {
+                const startMonth = p.semester === 1 ? 1 : 7;
+                const endMonth = p.semester === 1 ? 6 : 12;
+                start = toISODate(p.year, startMonth, 1);
+                end = toISODate(p.year, endMonth, daysInMonth(p.year, endMonth));
+                label = `${ordinal(p.semester)} Semestre/${p.year}`;
+            } else if (type === 'year') {
+                start = toISODate(p.year, 1, 1);
+                end = toISODate(p.year, 12, 31);
+                label = `${p.year}`;
+            } else {
+                start = p.customStart;
+                end = p.customEnd;
+                label = formatRangeLabel(start, end);
+            }
+
+            if (!start || !end) return { error: 'Informe as datas deste período.' };
+            if (start > end) return { error: 'A data inicial deve ser menor ou igual à data final.' };
+
+            return {
+                dataInicio: start,
+                dataFim: end,
+                label,
+                rangeLabel: formatRangeLabel(start, end)
+            };
+        }
+
+        function showComparisonError(message) {
+            const errEl = document.getElementById('comp-date-error');
+            const textEl = document.getElementById('comp-date-error-text');
+            if (textEl) textEl.textContent = message;
+            errEl.classList.remove('hidden');
+            setTimeout(() => errEl.classList.add('hidden'), 5000);
+        }
+
+        function clearComparisonOutput() {
+            document.getElementById('comp-loading').classList.add('hidden');
+            document.getElementById('comp-results').classList.add('hidden');
+            document.getElementById('comp-empty').classList.remove('hidden');
+            Object.keys(compChartInstances).forEach(k => { if (compChartInstances[k]) compChartInstances[k].destroy(); });
+            compChartInstances = {};
+        }
+
+        function runComparison() {
+            const type = getComparisonType();
+            const selections = comparisonPeriods.map((period, index) => {
+                const selection = buildComparisonSelection(period, type);
+                return {
+                    ...selection,
+                    index,
+                    letter: COMP_LETTERS[index] || String(index + 1),
+                    color: COMP_COLORS[index % COMP_COLORS.length]
+                };
+            });
+
+            const invalid = selections.find(selection => selection.error);
+            if (invalid) {
+                showComparisonError(`Período ${invalid.letter}: ${invalid.error}`);
+                return;
+            }
+            if (selections.length < 2) {
+                showComparisonError('Configure pelo menos dois períodos para comparar.');
+                return;
+            }
+
+            document.getElementById('comp-date-error').classList.add('hidden');
+            document.getElementById('comp-empty').classList.add('hidden');
+            document.getElementById('comp-results').classList.add('hidden');
+            document.getElementById('comp-loading').classList.remove('hidden');
+
+            compSelections = selections;
+            compResponses = Array(selections.length).fill(null);
+            compPending = selections.length;
+
+            selections.forEach((selection, index) => {
+                google.script.run
+                    .withSuccessHandler(response => {
+                        compResponses[index] = response;
+                        compPending--;
+                        if (!compPending) renderComparison();
+                    })
+                    .withFailureHandler(error => handleComparisonFailure(error))
+                    .getAnalysis({ dataInicio: selection.dataInicio, dataFim: selection.dataFim });
+            });
+        }
+
+        function handleComparisonFailure(error) {
+            compPending = 0;
+            document.getElementById('comp-loading').classList.add('hidden');
+            document.getElementById('comp-empty').classList.remove('hidden');
+            showComparisonError(error?.message || 'Não foi possível carregar os dados da comparação.');
+        }
+
+        function renderComparison() {
+            document.getElementById('comp-loading').classList.add('hidden');
+            if (!compResponses.length || compResponses.some(response => !response?.success)) {
+                document.getElementById('comp-empty').classList.remove('hidden');
+                showComparisonError('Um dos períodos não retornou dados válidos.');
+                return;
+            }
+
+            const compared = compResponses.map((response, index) => ({
+                ...compSelections[index],
+                response,
+                kpis: response.kpis,
+                chartData: response.chartData
+            }));
+
+            renderComparisonPeriodSummary(compared);
+            renderComparisonInsightsBlock(compared);
+            renderComparisonMetricCards(compared);
+            renderComparisonCharts(compared);
+            document.getElementById('comp-results').classList.remove('hidden');
+        }
+
+        function getAdherence(period) {
+            return parseFloat(period.kpis?.adesaoGeral) || 0;
+        }
+
+        function getComparisonExtremes(compared) {
+            const values = compared.map(getAdherence);
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+            const isTie = Math.abs(max - min) < 0.01;
+            return {
+                bestIndex: isTie ? -1 : values.indexOf(max),
+                worstIndex: isTie ? -1 : values.indexOf(min)
+            };
+        }
+
+        function renderComparisonPeriodSummary(compared) {
+            const { bestIndex, worstIndex } = getComparisonExtremes(compared);
+            document.getElementById('comp-period-summary').innerHTML = compared.map((period, index) => {
+                const adherence = getAdherence(period);
+                const isBest = index === bestIndex;
+                const isWorst = index === worstIndex;
+                const badge = isBest ? 'Melhor desempenho' : isWorst ? 'Pior desempenho' : 'Período comparado';
+                const stateClass = isBest ? 'is-best' : isWorst ? 'is-worst' : '';
+                const badgeStyle = isBest ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : isWorst ? 'bg-rose-50 text-rose-700 border-rose-100' : 'bg-slate-50 text-slate-500 border-slate-100';
+
+                return `
+                <article class="comparison-summary-card ${stateClass} fade-up">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <span class="comparison-period-label" style="background:${period.color.chipBg}; color:${period.color.chipText}; border:1px solid ${period.color.border};">
+                            <span class="comparison-dot" style="background:${period.color.stroke}"></span>
+                            Período ${period.letter}
+                        </span>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${badgeStyle}">${badge}</span>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700 leading-snug">${escapeHtml(period.label)}</p>
+                    <p class="text-xs text-slate-400 mt-1">${escapeHtml(period.rangeLabel)}</p>
+                    <div class="mt-4 flex items-end justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase text-slate-400 mb-1">Adesão</p>
+                            <p class="text-3xl font-bold" style="color:${period.color.stroke}">${adherence.toFixed(1)}%</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[11px] font-semibold uppercase text-slate-400 mb-1">Observações</p>
+                            <p class="text-lg font-bold text-slate-800">${Number(period.kpis.totalObservacoes || 0).toLocaleString('pt-BR')}</p>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function formatRelativeDelta(delta, baseValue) {
+            if (!baseValue) return 'sem base anterior';
+            const sign = delta > 0 ? '+' : delta < 0 ? '-' : '';
+            return `${sign}${Math.abs((delta / baseValue) * 100).toFixed(1).replace('.', ',')}%`;
+        }
+
+        function renderComparisonInsightsBlock(compared) {
+            const first = compared[0];
+            const second = compared[1];
+            const firstAdherence = getAdherence(first);
+            const secondAdherence = getAdherence(second);
+            const delta = secondAdherence - firstAdherence;
+            const absDelta = Math.abs(delta).toFixed(1).replace('.', ',');
+            const relDelta = formatRelativeDelta(delta, firstAdherence);
+            const direction = Math.abs(delta) < 0.1 ? 'manteve estabilidade' : delta > 0 ? 'foi maior' : 'foi menor';
+            const sentence = Math.abs(delta) < 0.1
+                ? `Em ${second.label}, a taxa de conformidade manteve estabilidade em relação a ${first.label}.`
+                : `Em ${second.label}, a taxa de conformidade ${direction} em ${absDelta} p.p. (${relDelta}) do que em ${first.label}.`;
+
+            const { bestIndex, worstIndex } = getComparisonExtremes(compared);
+            const best = compared[bestIndex];
+            const worst = compared[worstIndex];
+            const bestWorstText = best && worst
+                ? `Melhor desempenho: ${best.label} (${getAdherence(best).toFixed(1)}%). Pior desempenho: ${worst.label} (${getAdherence(worst).toFixed(1)}%).`
+                : 'Todos os períodos selecionados tiveram a mesma taxa de adesão.';
+            const totalObservationDelta = Number(second.kpis.totalObservacoes || 0) - Number(first.kpis.totalObservacoes || 0);
+            const observationText = totalObservationDelta === 0
+                ? 'O volume de observações ficou igual entre os dois primeiros períodos.'
+                : `${second.label} teve ${Math.abs(totalObservationDelta).toLocaleString('pt-BR')} observações ${totalObservationDelta > 0 ? 'a mais' : 'a menos'} que ${first.label}.`;
+
+            document.getElementById('comp-comparison-insights').innerHTML = `
+                <div class="comparison-insight xl:col-span-2 fade-up">
+                    <p class="text-[11px] font-bold uppercase mb-2">Leitura rápida</p>
+                    <p class="text-sm font-semibold leading-relaxed">${escapeHtml(sentence)}</p>
+                </div>
+                <div class="comparison-summary-card fade-up">
+                    <p class="text-[11px] font-semibold uppercase text-slate-400 mb-2">Destaques automáticos</p>
+                    <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(bestWorstText)}</p>
+                    <p class="text-xs text-slate-400 mt-2">${escapeHtml(observationText)}</p>
+                </div>`;
+        }
+
+        function getKpiValue(period, key) {
+            return Number(period.kpis?.[key]) || 0;
+        }
+
+        function buildDeltaBadge(value, baseValue, isPercentMetric, higherIsBetter) {
+            const delta = value - baseValue;
+            const neutral = Math.abs(delta) < 0.01;
+            const improved = higherIsBetter ? delta > 0 : delta < 0;
+            const sign = delta > 0 ? '+' : delta < 0 ? '-' : '';
+            const abs = isPercentMetric ? `${Math.abs(delta).toFixed(1).replace('.', ',')} p.p.` : Math.round(Math.abs(delta)).toLocaleString('pt-BR');
+            const rel = baseValue ? `${sign}${Math.abs((delta / baseValue) * 100).toFixed(1).replace('.', ',')}%` : 'sem base';
+            const className = neutral ? 'bg-slate-100 text-slate-500' : improved ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+            const label = neutral ? 'Estável' : delta > 0 ? 'Aumento' : 'Queda';
+            return { className, text: neutral ? 'Sem variação' : `${sign}${abs} (${rel})`, label };
+        }
+
+        function renderComparisonMetricCards(compared) {
+            const metricDefs = [
+                { label: 'Observações', key: 'totalObservacoes', fmt: v => Number(v).toLocaleString('pt-BR'), higherIsBetter: true, isPercentMetric: false },
+                { label: 'Adesão Geral', key: 'adesaoGeral', fmt: v => `${Number(v).toFixed(1)}%`, higherIsBetter: true, isPercentMetric: true },
+                { label: 'Realizado', key: 'totalRealizado', fmt: v => Number(v).toLocaleString('pt-BR'), higherIsBetter: true, isPercentMetric: false },
+                { label: 'Não Realizado', key: 'totalNaoRealizado', fmt: v => Number(v).toLocaleString('pt-BR'), higherIsBetter: false, isPercentMetric: false },
+                { label: 'Taxa Não Real.', key: 'taxaNaoRealizacao', fmt: v => `${Number(v).toFixed(1)}%`, higherIsBetter: false, isPercentMetric: true }
+            ];
+
+            document.getElementById('comp-kpis').innerHTML = metricDefs.map(metric => {
+                const baseValue = getKpiValue(compared[0], metric.key);
+                const rows = compared.map((period, index) => {
+                    const value = getKpiValue(period, metric.key);
+                    const delta = index === 0 ? null : buildDeltaBadge(value, baseValue, metric.isPercentMetric, metric.higherIsBetter);
+                    return `
+                    <div class="border-t border-slate-100 pt-2 mt-2 first:border-t-0 first:pt-0 first:mt-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 min-w-0">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${period.color.stroke}"></span>
+                                <span class="truncate">${period.letter} - ${escapeHtml(period.label)}</span>
+                            </span>
+                            <span class="text-sm font-bold text-slate-800">${metric.fmt(value)}</span>
+                        </div>
+                        ${delta ? `<span class="inline-flex mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${delta.className}">${delta.label}: ${delta.text}</span>` : '<span class="inline-flex mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">Base</span>'}
+                    </div>`;
+                }).join('');
+
+                return `
+                <article class="comp-kpi-card fade-up">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">${metric.label}</p>
+                    ${rows}
+                </article>`;
+            }).join('');
+        }
+
+        function renderComparisonCharts(compared) {
+            const { tip, base, sY, ng, wrap } = getChartDefaults();
+            Object.keys(compChartInstances).forEach(k => { if (compChartInstances[k]) compChartInstances[k].destroy(); });
+
+            const allTemporalLabels = [...new Set(compared.flatMap(period => period.chartData.temporal.labels || []))];
+            const getTemporalVal = (period, label) => {
+                const labels = period.chartData.temporal.labels || [];
+                const idx = labels.indexOf(label);
+                return idx >= 0 ? period.chartData.temporal.adesao[idx] : null;
+            };
+
+            compChartInstances.temporal = new Chart(document.getElementById('compTemporalChart'), {
+                type: 'line',
+                data: {
+                    labels: allTemporalLabels,
+                    datasets: compared.map((period, index) => ({
+                        label: `${period.letter} - ${period.label}`,
+                        data: allTemporalLabels.map(label => getTemporalVal(period, label)),
+                        borderColor: period.color.stroke,
+                        backgroundColor: period.color.fill,
+                        borderWidth: index === 0 ? 2.8 : 2.2,
+                        tension: 0.35,
+                        fill: index === 0,
+                        pointRadius: 3,
+                        pointBackgroundColor: period.color.stroke,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        borderDash: index > 1 ? [5, 4] : [],
+                        spanGaps: true
+                    }))
+                },
+                options: {
+                    ...base,
+                    scales: { y: sY, x: { ...ng, ticks: { color: '#94a3b8', font: { size: 11 }, callback: function(v) { return wrap(this.getLabelForValue(v), 18); } } } },
+                    plugins: { legend: { display: true, position: 'top' }, tooltip: tip, datalabels: { display: false } }
+                }
+            });
+
+            const allUnidades = [...new Set(compared.flatMap(period => period.chartData.porUnidade.labels || []))];
+            const getUnitVal = (period, label) => {
+                const labels = period.chartData.porUnidade.labels || [];
+                const idx = labels.indexOf(label);
+                return idx >= 0 ? period.chartData.porUnidade.adesaoPercent[idx] : null;
+            };
+
+            compChartInstances.unidade = new Chart(document.getElementById('compUnidadeChart'), {
+                type: 'bar',
+                data: {
+                    labels: allUnidades,
+                    datasets: compared.map(period => ({
+                        label: `${period.letter} - ${period.label}`,
+                        data: allUnidades.map(unit => getUnitVal(period, unit)),
+                        backgroundColor: period.color.stroke,
+                        borderRadius: 4,
+                        maxBarThickness: compared.length > 3 ? 14 : 20
+                    }))
+                },
+                options: {
+                    ...base,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, min: 0, max: 100, grid: { color: '#eef2f6' }, border: { display: false }, ticks: { callback: v => `${v}%`, color: '#94a3b8', font: { size: 11 } } },
+                        y: { grid: { display: false }, border: { display: false }, ticks: { color: '#475569', font: { size: 11 }, autoSkip: false, callback: function(v) { return wrap(this.getLabelForValue(v), 26); } } }
+                    },
+                    plugins: { legend: { display: true, position: 'top' }, tooltip: tip, datalabels: { display: false } }
+                }
+            });
+        }
+
+        // ====================== RELATÓRIOS ======================
+        function renderReportSummary(kpis, insights) {
+            const adesao = parseFloat(kpis.adesaoGeral);
+            const taxa   = parseFloat(kpis.taxaNaoRealizacao);
+            const isGood = adesao >= 80;
+            const isWarn = adesao >= 60 && adesao < 80;
+            const statusText  = isGood ? 'Meta atingida' : isWarn ? 'Atenção necessária' : 'Abaixo da meta';
+            const statusDot   = isGood ? 'bg-emerald-500' : isWarn ? 'bg-amber-400' : 'bg-rose-500';
+            const adesaoColor = isGood ? 'text-emerald-600' : isWarn ? 'text-amber-600' : 'text-rose-600';
+            const barColor    = isGood ? 'bg-emerald-500' : isWarn ? 'bg-amber-400' : 'bg-rose-500';
+
+            document.getElementById('report-summary').innerHTML = `
+                <div class="flex flex-col md:flex-row md:items-center gap-8 p-2">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="w-2 h-2 rounded-full ${statusDot}"></span>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">${statusText}</span>
+                        </div>
+                        <p class="text-[3.5rem] font-bold tracking-tight leading-none ${adesaoColor}">${adesao.toFixed(1)}<span class="text-3xl opacity-60">%</span></p>
+                        <p class="text-sm text-slate-500 mt-1">taxa de adesão geral</p>
+                        <div class="h-1.5 bg-slate-100 rounded-full mt-4 overflow-hidden max-w-xs">
+                            <div class="h-full ${barColor} rounded-full transition-all duration-1000" style="width: ${adesao}%"></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-6 md:gap-10">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-1">Observações</p>
+                            <p class="text-2xl font-bold text-slate-800">${Number(kpis.totalObservacoes).toLocaleString('pt-BR')}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-1">Realizados</p>
+                            <p class="text-2xl font-bold text-emerald-600">${Number(kpis.totalRealizado).toLocaleString('pt-BR')}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-1">Taxa de falha</p>
+                            <p class="text-2xl font-bold text-rose-500">${taxa.toFixed(1)}%</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-300 mt-5 px-2">Gerado em ${new Date().toLocaleString('pt-BR')}</p>`;
+
+            document.getElementById('report-insights').innerHTML = (insights || []).map(insight => `
+                <div class="flex items-start gap-2.5 bg-slate-50 border border-slate-100 rounded-xl px-3.5 py-3 text-sm leading-snug text-slate-600 hover:border-emerald-100 hover:bg-emerald-50/40 transition">
+                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span>${insight}</span>
+                </div>`).join('') || '<p class="text-sm text-slate-400">Nenhum insight disponível para o período selecionado.</p>';
+        }
+
+        function printReport() {
+            switchTab('overview');
+            setTimeout(() => window.print(), 300);
+        }
+
+        // ====================== INSIGHTS ======================
+        function renderInsights(insights) {
+            document.getElementById('insights-container').innerHTML = insights.map(insight => `
+                <div class="flex items-start gap-2.5 bg-slate-50 border border-slate-100 rounded-xl px-3.5 py-3 text-sm leading-snug text-slate-600 hover:border-emerald-100 hover:bg-emerald-50/40 transition">
+                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span>${insight}</span>
+                </div>`).join('');
+        }
+
+        // ====================== TABELA ======================
+        function renderDetailTable(tableData) {
+            const tbody = document.getElementById('table-body');
+            const info  = document.getElementById('table-info');
+            const visible = tableData.slice(0, MAX_TABLE_ROWS_RENDER);
+            info.innerHTML = `${visible.length} de ${tableData.length} • base: ${allRecords}`;
+
+            tbody.innerHTML = visible.map(row => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="table-col-sticky px-6 py-3.5 whitespace-nowrap text-xs font-medium text-slate-500 border-r border-slate-100">${row.data}</td>
+                    <td class="px-6 py-3.5">${row.unidade}</td>
+                    <td class="px-6 py-3.5">${row.categoriaProfissional}</td>
+                    <td class="px-6 py-3.5">${row.momento}</td>
+                    <td class="px-6 py-3.5 text-xs max-w-[220px] truncate">${row.acao}</td>
+                    <td class="px-6 py-3.5">
+                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full whitespace-nowrap inline-flex
+                            ${row.situacao==='Realizado'?'bg-emerald-50 text-emerald-700':row.situacao==='Não realizado'?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'}">
+                            ${row.situacao}
+                        </span>
+                    </td>
+                    <td class="px-6 py-3.5 text-xs">${row.metodo}</td>
+                    <td class="px-6 py-3.5">${renderConformityBadge(row.dispensadores)}</td>
+                    <td class="px-6 py-3.5">${renderConformityBadge(row.adornos)}</td>
+                    <td class="px-6 py-3.5">
+                        <span class="px-2.5 py-1 text-xs font-semibold rounded-full ${row.preenchimento==='Completo'?'bg-sky-50 text-sky-700':'bg-orange-50 text-orange-700'}">
+                            ${row.preenchimento}
+                        </span>
+                    </td>
+                </tr>`).join('');
+
+            if (tableData.length > MAX_TABLE_ROWS_RENDER)
+                tbody.innerHTML += `<tr><td colspan="10" class="px-6 py-4 text-center text-amber-700 bg-amber-50 text-xs font-medium">Exibindo os primeiros ${MAX_TABLE_ROWS_RENDER} registros. O CSV exporta todos.</td></tr>`;
+            if (tableData.length === 0)
+                tbody.innerHTML = `<tr><td colspan="10" class="px-6 py-12 text-center text-slate-400">Nenhum registro encontrado com os filtros aplicados.</td></tr>`;
+        }
+
+        function renderConformityBadge(value) {
+            const s = value || 'Não informado';
+            const c = s==='Conforme'?'bg-emerald-50 text-emerald-700':s==='Não conforme'?'bg-rose-50 text-rose-700':s==='Não se aplica'?'bg-slate-100 text-slate-600':'bg-amber-50 text-amber-700';
+            return `<span class="px-2.5 py-1 text-xs font-semibold rounded-full whitespace-nowrap inline-flex ${c}">${s}</span>`;
+        }
+
+        // ====================== EXPORT CSV ======================
+        function exportToCSV() {
+            if (!currentResponse?.tableData) return;
+            const h = ['Data','Unidade','Categoria Profissional','Momento','Ação','Situação','Método','Dispensadores','Sem Adornos','Preenchimento'];
+            let csv = h.join(';') + '\n';
+            currentResponse.tableData.forEach(r => {
+                csv += [`"${r.data}"`,`"${r.unidade}"`,`"${r.categoriaProfissional}"`,`"${r.momento}"`,`"${r.acao.replace(/"/g,'""')}"`,`"${r.situacao}"`,`"${r.metodo}"`,`"${r.dispensadores}"`,`"${r.adornos}"`,`"${r.preenchimento}"`].join(';') + '\n';
+            });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8;' }));
+            link.download = `analise_higiene_maos_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+
+        // ====================== ERROR MODAL ======================
+        function showErrorModal(message) {
+            const div = document.createElement('div');
+            div.innerHTML = `
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[10000]">
+                <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-8 shadow-2xl border border-slate-100">
+                    <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-rose-50 text-rose-500 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+                    </div>
+                    <h3 class="text-slate-900 text-lg font-semibold mb-1">Algo deu errado</h3>
+                    <p class="text-slate-600 text-sm">${message}</p>
+                    <p class="text-xs text-slate-400 mt-6">Verifique se a aba "Respostas ao formulário 1" existe e contém dados.</p>
+                    <button onclick="this.closest('.fixed').remove();loadData({})" class="mt-6 w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold text-sm transition">Tentar novamente</button>
+                </div>
+            </div>`;
+            document.body.appendChild(div);
+        }
+
+        function refreshAllData() { loadData(getCurrentFilters()); }
+
+        // ====================== INICIALIZAÇÃO ======================
+        function initializeSystem() {
+            initTailwind();
+            initComparisonPeriods();
+            document.getElementById('dataInicio').addEventListener('change', updateFiltersSummary);
+            document.getElementById('dataFim').addEventListener('change', updateFiltersSummary);
+            toggleFiltersPanel(window.innerWidth >= 768);
+            loadData({});
+        }
+
+        window.onload = initializeSystem;
+    </script>
+
+<!-- Personal Brand Component -->
+<script>
+(function() {
+  if (document.getElementById('lukyam-watermark-btn')) return;
+
+  var style = document.createElement('style');
+  style.innerHTML = `.lukyam-watermark-btn{position:fixed;bottom:16px;right:16px;background:rgba(15,23,42,0.25);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,0.08);color:rgba(248,250,252,0.35);padding:6px 12px;border-radius:20px;font-size:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:500;cursor:pointer;z-index:999998;box-shadow:0 4px 12px rgba(0,0,0,0.05);display:flex;align-items:center;gap:6px;transition:all 0.3s ease;}.lukyam-watermark-btn:hover{background:rgba(15,23,42,0.85);transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.2);border-color:rgba(255,255,255,0.25);color:#f8fafc;}.lukyam-watermark-btn svg{width:14px;height:14px;fill:rgba(96,165,250,0.9);transition:all 0.3s ease;}.lukyam-watermark-btn:hover svg{fill:#60a5fa;}.lukyam-watermark-modal{display:block;visibility:hidden;opacity:0;position:fixed;bottom:60px;right:16px;width:320px;max-width:calc(100vw - 32px);background:#ffffff;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.15),0 0 0 1px rgba(0,0,0,0.05);z-index:999999;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:20px;transform:translateY(12px) scale(0.98);transition:all 0.25s cubic-bezier(0.16,1,0.3,1);pointer-events:none;box-sizing:border-box;}.lukyam-watermark-modal.show{visibility:visible;opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}.lukyam-watermark-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}.lukyam-watermark-title{margin:0;font-size:16px;font-weight:600;color:#0f172a;}.lukyam-watermark-close{background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:#94a3b8;padding:4px;margin:-4px -4px 0 0;border-radius:4px;transition:color 0.15s,background 0.15s;}.lukyam-watermark-close:hover{color:#0f172a;background:#f1f5f9;}.lukyam-watermark-desc{margin:0 0 16px 0;font-size:13px;color:#475569;line-height:1.5;}.lukyam-watermark-links{display:flex;flex-direction:column;gap:8px;}.lukyam-watermark-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#0f172a;text-decoration:none;font-size:13px;font-weight:500;transition:all 0.15s;box-sizing:border-box;cursor:pointer;width:100%;font-family:inherit;}.lukyam-watermark-link:hover{background:#f1f5f9;border-color:#cbd5e1;color:#0f172a;}.lukyam-watermark-link svg{width:14px;height:14px;fill:currentColor;}@media (max-width:480px){.lukyam-watermark-btn{bottom:12px;right:12px;padding:6px 10px;font-size:11px;}.lukyam-watermark-modal{bottom:50px;right:12px;max-width:calc(100vw - 24px);padding:16px;}}@media (prefers-color-scheme:dark){.lukyam-watermark-modal{background:#1e293b;box-shadow:0 12px 32px rgba(0,0,0,0.4),0 0 0 1px rgba(255,255,255,0.1);}.lukyam-watermark-title{color:#f8fafc;}.lukyam-watermark-desc{color:#94a3b8;}.lukyam-watermark-close:hover{background:#334155;color:#f8fafc;}.lukyam-watermark-link{background:#0f172a;border-color:#334155;color:#e2e8f0;}.lukyam-watermark-link:hover{background:#1e293b;border-color:#475569;color:#f8fafc;}}`;
+  document.head.appendChild(style);
+
+  var svgCode = '<svg viewBox="0 0 640 512"><path d="M392.8 1.2c-17-4.9-34.7 5-39.6 22l-128 448c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l128-448c4.9-17-5-34.7-22-39.6zm80.6 120.1c-12.5 12.5-12.5 32.8 0 45.3L562.7 256l-89.4 89.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l112-112c12.5-12.5 12.5-32.8 0-45.3l-112-112c-12.5-12.5-32.8-12.5-45.3 0zm-306.7 0c-12.5-12.5-32.8-12.5-45.3 0l-112 112c-12.5 12.5-12.5 32.8 0 45.3l112 112c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256l89.4-89.4c12.5-12.5 12.5-32.8 0-45.3z"/></svg>';
+  var svgGithub = '<svg viewBox="0 0 496 512"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3 .3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5 .3-6.2 2.3zm44.2-1.7c-2.9 .7-4.9 2.6-4.6 4.9 .3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3 .7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3 .3 2.9 2.3 3.9 1.6 1 3.6 .7 4.3-.7 .7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3 .7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3 .7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>';
+  var svgEnv = '<svg viewBox="0 0 512 512"><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4L236.8 313.6c11.4 8.5 27 8.5 38.4 0L492.8 150.4c12.1-9.1 19.2-23.3 19.2-38.4c0-26.5-21.5-48-48-48L48 64zM0 176L0 384c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-208L294.4 339.2c-22.8 17.1-54 17.1-76.8 0L0 176z"/></svg>';
+  
+  var container = document.createElement('div');
+  container.innerHTML = `
+    <button class="lukyam-watermark-btn" id="lukyam-watermark-btn" aria-label="Sobre o desenvolvedor" title="Sobre o desenvolvedor">
+      ${svgCode} Lukyam
+    </button>
+    <div id="lukyam-watermark-modal" class="lukyam-watermark-modal" role="dialog" aria-modal="true">
+      <div class="lukyam-watermark-header">
+        <h4 class="lukyam-watermark-title">Desenvolvedor</h4>
+        <button id="lukyam-watermark-close" class="lukyam-watermark-close" aria-label="Fechar">&times;</button>
+      </div>
+      <p class="lukyam-watermark-desc">
+        <strong>Lukyam Madeira</strong><br>
+        Desenvolvedor de software focado em resolver problemas reais com soluções limpas e práticas.
+      </p>
+      <div class="lukyam-watermark-links">
+        <a href="https://github.com/Lukyammm" target="_blank" rel="noopener" class="lukyam-watermark-link">
+          ${svgGithub} GitHub
+        </a>
+        <button id="lukyam-copy-email" class="lukyam-watermark-link">
+          ${svgEnv} lukyam.madeira@gmail.com
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(container);
+
+  var btn = document.getElementById('lukyam-watermark-btn');
+  var modal = document.getElementById('lukyam-watermark-modal');
+  var closeBtn = document.getElementById('lukyam-watermark-close');
+  var copyEmailBtn = document.getElementById('lukyam-copy-email');
+
+  function toggleModal(e) {
+    e.stopPropagation();
+    modal.classList.toggle('show');
+    if (modal.classList.contains('show')) {
+      btn.style.background = 'rgba(15, 23, 42, 0.85)';
+      btn.style.color = '#f8fafc';
+    } else {
+      btn.style.background = '';
+      btn.style.color = '';
+    }
+  }
+
+  function closeModal() {
+    modal.classList.remove('show');
+    btn.style.background = '';
+    btn.style.color = '';
+  }
+
+  btn.addEventListener('click', toggleModal);
+  closeBtn.addEventListener('click', closeModal);
+
+  document.addEventListener('click', function(e) {
+    if (modal.classList.contains('show') && !modal.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      closeModal();
+    }
+  });
+
+  if (copyEmailBtn) {
+    copyEmailBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var email = 'lukyam.madeira@gmail.com';
+      
+      function showSuccess() {
+        var originalHtml = copyEmailBtn.innerHTML;
+        copyEmailBtn.innerHTML = '<svg viewBox="0 0 448 512" style="width:14px;height:14px;fill:#10b981;"><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg> Copiado!';
+        setTimeout(function() {
+          copyEmailBtn.innerHTML = originalHtml;
+        }, 2000);
+      }
+      
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(email).then(showSuccess);
+      } else {
+        var textArea = document.createElement("textarea");
+        textArea.value = email;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          showSuccess();
+        } catch (err) {
+          console.error('Erro ao copiar email', err);
+        }
+        textArea.remove();
+      }
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
